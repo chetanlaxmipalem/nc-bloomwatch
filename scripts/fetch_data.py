@@ -59,6 +59,10 @@ PARAMETERS = {
 }
 
 errors: list[str] = []
+# Circuit breaker: after this many consecutive failures to one host, stop calling it
+# so an outage fails fast instead of retrying hundreds of requests.
+MAX_CONSECUTIVE_FAILURES = 4
+_failures: dict[str, int] = {}
 
 
 def log(msg: str) -> None:
@@ -67,6 +71,20 @@ def log(msg: str) -> None:
 
 def http_json(url: str, body: dict | None = None, content_type: str = "application/json",
               retries: int = 3) -> dict | list | None:
+    host = urllib.parse.urlsplit(url).netloc
+    if _failures.get(host, 0) >= MAX_CONSECUTIVE_FAILURES:
+        return None
+    result = _http_json(url, body, content_type, retries)
+    if result is None:
+        _failures[host] = _failures.get(host, 0) + 1
+        if _failures[host] == MAX_CONSECUTIVE_FAILURES:
+            errors.append(f"{host}: {MAX_CONSECUTIVE_FAILURES} consecutive failures; skipped remaining requests to this host.")
+    else:
+        _failures[host] = 0
+    return result
+
+
+def _http_json(url: str, body: dict | None, content_type: str, retries: int) -> dict | list | None:
     headers = {"Accept": "application/json", "User-Agent": "nc-bloomwatch (GitHub Pages education project)"}
     if API_KEY and "waterdata.usgs.gov" in url:
         headers["X-Api-Key"] = API_KEY
@@ -204,6 +222,8 @@ def main() -> int:
     started = datetime.now(timezone.utc)
     all_codes = sorted({c for codes, _ in PARAMETERS.values() for c in codes})
     names = parameter_names(all_codes)
+    if len(names) < len(all_codes):
+        errors.append("Some USGS parameter names could not be looked up; those codes were used as documented without a name check.")
 
     sites: dict[str, dict] = {}
     for key, (codes, keyword) in PARAMETERS.items():
@@ -225,7 +245,9 @@ def main() -> int:
                 except (TypeError, ValueError):
                     continue
                 pname = names.get(code, "")
-                verified = keyword in pname.lower() if pname else False
+                # If the name lookup itself failed, trust the documented code mapping
+                # (noted in `errors`); if a name was returned and doesn't match, don't use it.
+                verified = keyword in pname.lower() if pname else True
                 slot = key if verified else f"other_{code}"
                 site = sites.setdefault(sid, {"id": sid, "lat": lat, "lon": lon, "readings": {}})
                 prev = site["readings"].get(slot)

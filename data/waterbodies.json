@@ -1,0 +1,33 @@
+{
+  "note": "Curated list of well-known North Carolina water bodies for search and orientation. Coordinates are APPROXIMATE centre points (not monitoring stations) and are used only to center the map and request weather from Open-Meteo.",
+  "waterbodies": [
+    {"name": "B. Everett Jordan Lake", "aka": ["Jordan Lake"], "type": "Reservoir", "basin": "Cape Fear", "lat": 35.73, "lon": -79.02},
+    {"name": "Falls Lake", "aka": [], "type": "Reservoir", "basin": "Neuse", "lat": 36.03, "lon": -78.69},
+    {"name": "Lake Wheeler", "aka": [], "type": "Reservoir", "basin": "Neuse", "lat": 35.69, "lon": -78.70},
+    {"name": "Lake Crabtree", "aka": [], "type": "Reservoir", "basin": "Neuse", "lat": 35.84, "lon": -78.79},
+    {"name": "Lake Norman", "aka": [], "type": "Reservoir", "basin": "Catawba", "lat": 35.55, "lon": -80.93},
+    {"name": "Mountain Island Lake", "aka": [], "type": "Reservoir", "basin": "Catawba", "lat": 35.33, "lon": -80.98},
+    {"name": "Lake Wylie", "aka": [], "type": "Reservoir", "basin": "Catawba", "lat": 35.10, "lon": -81.05},
+    {"name": "Lake Hickory", "aka": [], "type": "Reservoir", "basin": "Catawba", "lat": 35.78, "lon": -81.30},
+    {"name": "Lake James", "aka": [], "type": "Reservoir", "basin": "Catawba", "lat": 35.73, "lon": -81.90},
+    {"name": "High Rock Lake", "aka": [], "type": "Reservoir", "basin": "Yadkin–Pee Dee", "lat": 35.62, "lon": -80.23},
+    {"name": "Badin Lake", "aka": [], "type": "Reservoir", "basin": "Yadkin–Pee Dee", "lat": 35.45, "lon": -80.08},
+    {"name": "Lake Tillery", "aka": [], "type": "Reservoir", "basin": "Yadkin–Pee Dee", "lat": 35.25, "lon": -80.05},
+    {"name": "Belews Lake", "aka": [], "type": "Reservoir", "basin": "Roanoke", "lat": 36.27, "lon": -80.06},
+    {"name": "John H. Kerr Reservoir", "aka": ["Kerr Lake", "Buggs Island Lake"], "type": "Reservoir", "basin": "Roanoke", "lat": 36.55, "lon": -78.35},
+    {"name": "Lake Gaston", "aka": [], "type": "Reservoir", "basin": "Roanoke", "lat": 36.52, "lon": -77.95},
+    {"name": "Fontana Lake", "aka": [], "type": "Reservoir", "basin": "Little Tennessee", "lat": 35.45, "lon": -83.65},
+    {"name": "Lake Lure", "aka": [], "type": "Reservoir", "basin": "Broad", "lat": 35.43, "lon": -82.20},
+    {"name": "Lake Waccamaw", "aka": [], "type": "Natural lake", "basin": "Lumber", "lat": 34.29, "lon": -78.50},
+    {"name": "Lake Mattamuskeet", "aka": [], "type": "Natural lake", "basin": "Pasquotank", "lat": 35.48, "lon": -76.18},
+    {"name": "Lake Phelps", "aka": [], "type": "Natural lake", "basin": "Pasquotank", "lat": 35.76, "lon": -76.45},
+    {"name": "Albemarle Sound", "aka": [], "type": "Estuary / sound", "basin": "Pasquotank / Chowan", "lat": 36.05, "lon": -76.30},
+    {"name": "Chowan River", "aka": [], "type": "Tidal river", "basin": "Chowan", "lat": 36.20, "lon": -76.70},
+    {"name": "Pamlico River estuary", "aka": ["Pamlico River"], "type": "Estuary", "basin": "Tar–Pamlico", "lat": 35.45, "lon": -76.85},
+    {"name": "Neuse River estuary", "aka": ["Lower Neuse"], "type": "Estuary", "basin": "Neuse", "lat": 35.05, "lon": -76.85},
+    {"name": "Cape Fear River (lower)", "aka": ["Cape Fear River"], "type": "River", "basin": "Cape Fear", "lat": 34.40, "lon": -78.29},
+    {"name": "Haw River", "aka": [], "type": "River", "basin": "Cape Fear", "lat": 35.92, "lon": -79.30},
+    {"name": "Yadkin River", "aka": [], "type": "River", "basin": "Yadkin–Pee Dee", "lat": 35.85, "lon": -80.40},
+    {"name": "French Broad River", "aka": [], "type": "River", "basin": "French Broad", "lat": 35.60, "lon": -82.55}
+  ]
+}

@@ -1,0 +1,65 @@
+name: Fetch NC data and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Every 3 hours at :17 past the hour (UTC). GitHub may delay scheduled runs.
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Test the risk model
+        run: node --test tests/*.test.mjs
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live NC snapshot (USGS + Open-Meteo)
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+        run: python3 scripts/fetch_data.py
+
+      - name: Summarize snapshot
+        run: |
+          python3 - <<'EOF'
+          import json
+          s = json.load(open("data/latest.json"))
+          print(f"mode={s['mode']} sites={len(s['sites'])} errors={len(s['errors'])}")
+          for e in s["errors"][:10]: print("  ", e)
+          EOF
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

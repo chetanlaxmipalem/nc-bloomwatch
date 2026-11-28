@@ -89,7 +89,7 @@ export function initGame(root) {
   const lakeColor = (r) => {
     // interpolate clear blue (#3fa7c9) → murky green (#6f9a3c)
     const t = Math.max(0, Math.min(1, r / 100));
-    const a = [0x3f, 0xa7, 0xc9], b = [0x6f, 0x9a, 0x3c];
+    const a = [0x3f, 0x8f, 0xa3], b = [0x6a, 0x9a, 0x2a];
     return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(",")})`;
   };
 
@@ -100,19 +100,19 @@ export function initGame(root) {
     let html = "";
     for (let k = 0; k < 14; k++) {
       const x = 20 + ((k * 53) % 260), y = 112 + ((k * 29) % 55), r = 6 + (k % 4) * 3;
-      html += `<circle class="bloom-blob" cx="${x}" cy="${y}" r="${r}" fill="#7bd389" opacity="${k < n ? 0.85 : 0}"/>`;
+      html += `<circle class="bloom-blob" cx="${x}" cy="${y}" r="${r}" fill="#9cc94a" opacity="${k < n ? 0.85 : 0}"/>`;
     }
     g.innerHTML = html;
     $("#meter-fill").style.left = `calc(${risk}% - 3px)`;
     const word = risk >= 75 ? "High" : risk >= 55 ? "Elevated" : risk >= 30 ? "Moderate" : "Low";
     $("#meter-label").setAttribute("aria-label", `Illustrative lake bloom risk: ${word}, ${Math.round(risk)} out of 100`);
-    $("#meter-label span").textContent = `Lake bloom risk (illustrative): ${word}`;
+    $("#meter-label span").textContent = `Lake bloom risk: ${word}`;
   }
 
   function render() {
     const s = SCENARIOS[i];
     $("#game-step").textContent = `Decision ${i + 1} of ${SCENARIOS.length}`;
-    $("#game-score").textContent = `${score} / ${SCENARIOS.length * 10}`;
+    $("#game-score").textContent = `${score} of ${SCENARIOS.length * 10}`;
     $("#progress-fill").style.width = `${(i / SCENARIOS.length) * 100}%`;
     $("#game-q").textContent = s.q;
     $("#game-context").textContent = s.context;
@@ -142,15 +142,15 @@ export function initGame(root) {
       if (j === k) b.classList.add("is-picked", `is-${c.v}`);
       if (j === k) b.setAttribute("aria-describedby", "game-feedback");
     });
-    const head = c.v === "good" ? "Great choice!" : c.v === "ok" ? "Partly helpful." : "That increases runoff.";
-    const delta = c.d < 0 ? `Lake risk ↓ ${Math.abs(c.d)}` : `Lake risk ↑ ${c.d}`;
-    $("#game-feedback").innerHTML = `<div class="fb fb-${c.v === "good" ? "good" : c.v}"><b>${head}</b> <span class="mono">(+${POINTS[c.v]} pts · ${delta})</span><p style="margin:.3rem 0 0">${c.why}</p></div>`;
-    $("#game-score").textContent = `${score} / ${SCENARIOS.length * 10}`;
+    const head = c.v === "good" ? "Good call." : c.v === "ok" ? "That helps a little." : "That sends more runoff to the lake.";
+    const delta = c.d < 0 ? "The lake gets a little clearer" : "The lake gets a little greener";
+    $("#game-feedback").innerHTML = `<div class="fb fb-${c.v === "good" ? "good" : c.v}"><b>${head}</b> <span>+${POINTS[c.v]} points. ${delta}.</span><p>${c.why}</p></div>`;
+    $("#game-score").textContent = `${score} of ${SCENARIOS.length * 10}`;
     $("#progress-fill").style.width = `${((i + 1) / SCENARIOS.length) * 100}%`;
     drawLake();
     const next = $("#game-next");
     next.hidden = false;
-    next.textContent = i === SCENARIOS.length - 1 ? "See results →" : "Next decision →";
+    next.textContent = i === SCENARIOS.length - 1 ? "See how you did" : "Next decision";
     next.focus();
   }
 
@@ -158,12 +158,12 @@ export function initGame(root) {
     const good = log.filter((v) => v === "good").length;
     const verdict = risk < 30 ? "Your lake stays clear. Nice stewardship!" : risk < 55 ? "Your lake is in decent shape, with room to improve." : "Your lake is turning green. Try again and see what changes.";
     $("#game-step").textContent = "Finished";
-    $("#game-q").textContent = `Final score: ${score} / ${SCENARIOS.length * 10}`;
+    $("#game-q").textContent = `You scored ${score} out of ${SCENARIOS.length * 10}`;
     $("#game-context").textContent = `${good} of ${SCENARIOS.length} choices were watershed-friendly. ${verdict}`;
-    $("#game-choices").innerHTML = `<div class="final"><p><b>The big idea:</b> no single yard causes a bloom. But thousands of yards, driveways and septic systems in a watershed add up. That's why NC's nutrient rules for places like Jordan Lake and Falls Lake cover everyday land use, not just factories.</p><p class="fine">The lake meter in this game is a teaching illustration, not a scientific model.</p></div>`;
+    $("#game-choices").innerHTML = `<div class="final"><p>No single yard causes a bloom. But a lake like Jordan Lake or Falls Lake drains thousands of yards, driveways and septic tanks, and it all adds up. That's why NC's cleanup rules for those lakes cover everyday land use, not just factories.</p><p class="fine">The lake meter here is just for the game. It isn't a scientific model.</p></div>`;
     $("#game-feedback").innerHTML = "";
     const next = $("#game-next");
-    next.textContent = "Play again ↺";
+    next.textContent = "Play again";
     next.hidden = false;
     $("#game-q").focus();
   }

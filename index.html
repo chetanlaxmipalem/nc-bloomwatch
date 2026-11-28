@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NC BloomWatch — Harmful Algal Bloom Conditions in North Carolina</title>
-  <meta name="description" content="An open, student-built STEM dashboard that explains and monitors conditions that favor harmful algal blooms in North Carolina waters, using USGS and Open-Meteo data.">
-  <meta name="theme-color" content="#0f2a2e">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230f2a2e'/%3E%3Ccircle cx='12' cy='13' r='4' fill='%237bd389'/%3E%3Ccircle cx='20' cy='19' r='5' fill='%233fd0c9'/%3E%3C/svg%3E">
+  <title>NC BloomWatch: Is North Carolina's water ready to bloom?</title>
+  <meta name="description" content="Check whether lakes, rivers and sounds in North Carolina have the warm, still, nutrient-rich water that algae blooms love. Built on live USGS sensor data.">
+  <meta name="theme-color" content="#0e3446">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23fff' stroke='%230e3446' stroke-width='2'/%3E%3Cpath d='M16 2a14 14 0 0 1 14 14H16zM16 30A14 14 0 0 1 2 16h14z' fill='%230e3446'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/css/styles.css">
 </head>
@@ -18,23 +18,19 @@
 
   <header class="site-header">
     <div class="wrap header-row">
-      <a class="brand" href="#top" aria-label="NC BloomWatch home">
-        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M4 26c5-4 9-4 14 0s9 4 14 0 6-3 6-3v13H4z" fill="#3fd0c9" opacity=".35"/>
-          <circle cx="14" cy="15" r="6" fill="#7bd389"/><circle cx="25" cy="12" r="4" fill="#3fd0c9"/><circle cx="24" cy="22" r="3" fill="#c8f5a0"/>
-        </svg>
-        <span>NC <b>BloomWatch</b></span>
+      <a class="brand" href="#top">
+        <svg class="secchi secchi-sm" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#fff"/><path d="M20 2a18 18 0 0 1 18 18H20zM20 38A18 18 0 0 1 2 20h18z" fill="#0e3446"/><circle cx="20" cy="20" r="18" fill="none" stroke="#fff" stroke-width="2"/></svg>
+        NC BloomWatch
       </a>
       <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav id="site-nav" aria-label="Main">
         <ul>
           <li><a href="#explore">Map</a></li>
-          <li><a href="#dashboard">Dashboard</a></li>
-          <li><a href="#learn">How blooms form</a></li>
-          <li><a href="#model">The model</a></li>
-          <li><a href="#act">Take action</a></li>
+          <li><a href="#learn">How blooms start</a></li>
+          <li><a href="#model">How we score</a></li>
+          <li><a href="#act">What you can do</a></li>
           <li><a href="#game">Game</a></li>
-          <li><a href="#data">Data &amp; sources</a></li>
+          <li><a href="#data">Where the data comes from</a></li>
         </ul>
       </nav>
     </div>
@@ -43,218 +39,202 @@
   <main id="main">
     <section class="hero" id="top">
       <div class="wrap hero-grid">
-        <div>
-          <p class="eyebrow">North Carolina · Harmful Algal Blooms</p>
-          <h1>Reading North Carolina's water for bloom warning signs.</h1>
-          <p class="lede">From Jordan Lake to the Albemarle Sound, warm, still, nutrient-rich water can turn green fast. BloomWatch pulls live sensor data from across the state, scores how favorable conditions are for blooms, and shows exactly where every number comes from.</p>
+        <div class="hero-copy">
+          <h1>Is the water ready to bloom?</h1>
+          <p class="hero-summary" id="hero-summary" aria-live="polite">Checking the latest readings from sensors in North Carolina's lakes and rivers…</p>
+          <p class="lede">When water gets warm, still and full of fertilizer runoff, algae can grow out of control. Some of those blooms make toxins that can make people sick and kill dogs. BloomWatch reads public sensor data from around the state and tells you, in plain terms, where conditions are lining up.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#explore">Explore the map</a>
-            <a class="btn btn-ghost" href="#game">Play Runoff Rescue</a>
+            <a class="btn btn-light" href="#explore">Find a lake or river</a>
+            <a class="btn btn-outline" href="#game">Play Runoff Rescue</a>
           </div>
+          <p class="hero-status" id="data-status">Loading data…</p>
         </div>
-        <aside class="status-card" aria-live="polite" aria-labelledby="status-title">
-          <h2 id="status-title" class="sr-only">Data status</h2>
-          <div id="data-status" class="data-status">
-            <span class="pill pill-loading">Loading data…</span>
-          </div>
-          <dl class="hero-stats" id="hero-stats"></dl>
-          <p class="fine">This index describes <em>conditions</em>, not confirmed blooms. Only a lab test of a water sample can confirm a bloom or toxins.</p>
-        </aside>
+        <figure class="water-column" aria-hidden="true">
+          <svg viewBox="0 0 240 360" id="hero-water">
+            <defs>
+              <linearGradient id="col" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" id="col-top" stop-color="#4f9fae"/>
+                <stop offset="1" id="col-bottom" stop-color="#0b2a37"/>
+              </linearGradient>
+            </defs>
+            <rect x="0" y="40" width="240" height="320" fill="url(#col)"/>
+            <path d="M0 40 q30 -10 60 0 t60 0 t60 0 t60 0 v8 H0z" fill="#ffffff" opacity=".25"/>
+            <line x1="120" y1="0" x2="120" y2="200" stroke="#fff" stroke-width="2" stroke-dasharray="2 6" id="rope"/>
+            <g id="disk" transform="translate(120 200)">
+              <ellipse rx="44" ry="12" fill="#fff"/>
+              <path d="M0 -12 A44 12 0 0 1 44 0 H0z M0 12 A44 12 0 0 1 -44 0 H0z" fill="#0e3446"/>
+            </g>
+            <rect x="0" y="40" width="240" height="320" fill="#6a9a2a" id="murk" opacity="0"/>
+          </svg>
+          <figcaption>A Secchi disk is how scientists measure clarity: lower it until it disappears. In bloom-heavy water, it vanishes quickly.</figcaption>
+        </figure>
       </div>
-      <svg class="hero-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240-40 480 40 720 0s480-40 720 0v40H0z"/></svg>
     </section>
 
     <div id="sample-banner" class="sample-banner" hidden role="status">
-      <div class="wrap"><strong>Showing SAMPLE data.</strong> <span id="sample-reason">Live data are unavailable.</span> Sample values are synthetic, for demonstration only — they are not measurements or bloom detections.</div>
+      <div class="wrap"><strong>You're looking at practice data.</strong> <span id="sample-reason">We couldn't get live readings.</span> The numbers are made up to show how the site works. They aren't real measurements.</div>
     </div>
 
-    <!-- MAP + SEARCH -->
-    <section id="explore" class="section">
+    <section id="explore" class="band">
       <div class="wrap">
-        <header class="section-head">
-          <p class="eyebrow">01 · Explore</p>
-          <h2>Map of North Carolina monitoring sites</h2>
-          <p>Circles are USGS stations with in-water sensors, labelled with their conditions level. Diamonds are well-known lakes, rivers and sounds — select one to see local weather and the nearest stations.</p>
-        </header>
+        <div class="section-head">
+          <h2>Find a place you care about</h2>
+          <p>Each circle is a USGS sensor in the water, marked with its bloom risk. The diamonds are well-known lakes, rivers and sounds. Pick one to see the weather there and the closest sensors.</p>
+        </div>
         <div class="explore-grid">
-          <div class="panel search-panel">
-            <label for="search" class="label">Search a lake, river, county or station</label>
-            <input id="search" type="search" placeholder="e.g. Jordan Lake, Neuse, Wake" autocomplete="off" aria-describedby="search-help" aria-controls="results">
-            <p id="search-help" class="fine">Results update as you type. Use Tab to reach the list.</p>
-            <div class="filter-row" role="group" aria-label="Filter by conditions level">
-              <button class="chip is-on" data-level="all" aria-pressed="true">All</button>
+          <div class="search-panel">
+            <label for="search" class="label">Search by lake, river, county or station</label>
+            <input id="search" type="search" placeholder="Try Jordan Lake, Neuse or Wake" autocomplete="off" aria-controls="results">
+            <div class="filter-row" role="group" aria-label="Show only one risk level">
+              <button class="chip is-on" data-level="all" aria-pressed="true">Everything</button>
               <button class="chip" data-level="high" aria-pressed="false">High</button>
               <button class="chip" data-level="elevated" aria-pressed="false">Elevated</button>
               <button class="chip" data-level="moderate" aria-pressed="false">Moderate</button>
               <button class="chip" data-level="low" aria-pressed="false">Low</button>
             </div>
-            <p class="result-count fine" id="result-count" aria-live="polite"></p>
-            <ul id="results" class="results" aria-label="Search results"></ul>
+            <p class="result-count" id="result-count" aria-live="polite"></p>
+            <ul id="results" class="results" aria-label="Places"></ul>
           </div>
-          <div class="panel map-panel">
-            <div id="map" role="region" aria-label="Interactive map of North Carolina. The list beside the map offers the same locations for keyboard and screen-reader users."></div>
-            <div class="legend" aria-label="Map legend">
-              <span><i class="dot lvl-low">L</i>Low</span>
-              <span><i class="dot lvl-moderate">M</i>Moderate</span>
-              <span><i class="dot lvl-elevated">E</i>Elevated</span>
-              <span><i class="dot lvl-high">H</i>High</span>
-              <span><i class="dot lvl-none">?</i>No index (no water temperature)</span>
-              <span><i class="diamond"></i>Water body (orientation)</span>
-            </div>
+          <div class="map-panel">
+            <div id="map" role="region" aria-label="Map of North Carolina. The list next to the map has the same places."></div>
+            <ul class="legend" aria-label="Map key">
+              <li><i class="dot lvl-low">L</i>Low</li>
+              <li><i class="dot lvl-moderate">M</i>Moderate</li>
+              <li><i class="dot lvl-elevated">E</i>Elevated</li>
+              <li><i class="dot lvl-high">H</i>High</li>
+              <li><i class="dot lvl-none">?</i>Not enough data</li>
+              <li><i class="diamond"></i>Lake, river or sound</li>
+            </ul>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- DASHBOARD -->
-    <section id="dashboard" class="section section-tint">
+    <section id="dashboard" class="band band-mist">
       <div class="wrap">
-        <header class="section-head">
-          <p class="eyebrow">02 · Dashboard</p>
-          <h2 id="dash-title">Select a location</h2>
-          <p id="dash-sub">Choose a station or water body on the map or in the list to see current conditions, trends and where each value came from.</p>
-        </header>
-        <div class="dash">
-          <div class="statewide" id="statewide" aria-label="Statewide summary"></div>
-          <div id="dash"></div>
+        <div class="section-head">
+          <h2 id="dash-title">Pick a place to see the details</h2>
+          <p id="dash-sub">Choose a sensor or a lake on the map or in the list.</p>
         </div>
+        <p class="statewide" id="statewide"></p>
+        <div id="dash"></div>
       </div>
     </section>
 
-    <!-- LEARN -->
-    <section id="learn" class="section">
+    <section id="learn" class="band">
       <div class="wrap">
-        <header class="section-head">
-          <p class="eyebrow">03 · Science</p>
-          <h2>How an algal bloom forms</h2>
-          <p>Algae are natural and feed the whole aquatic food web. A <strong>bloom</strong> is a rapid overgrowth. It becomes a <strong>harmful algal bloom (HAB)</strong> when it hurts people, animals or ecosystems — through toxins, low oxygen, or both. In NC freshwater the main culprits are <strong>cyanobacteria</strong> (blue-green algae), such as <i>Microcystis</i> and <i>Dolichospermum</i>.</p>
-        </header>
+        <div class="section-head">
+          <h2>How a bloom gets started</h2>
+          <p>Algae are normal. They feed the fish and everything else in the water. The trouble starts when they grow out of control. In North Carolina's fresh water, the usual troublemakers are <strong>cyanobacteria</strong>, often called blue-green algae.</p>
+        </div>
         <ol class="steps">
-          <li class="step">
-            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="40" width="100" height="30" rx="6" fill="#e8dfc8"/><path d="M20 40l10-20 10 20M60 40l10-24 10 24" stroke="#2e7d5b" stroke-width="4" fill="none"/><circle cx="95" cy="30" r="6" fill="#8a5a2b"/><path d="M30 60q20 10 40 0t40 0" stroke="#3fd0c9" stroke-width="4" fill="none"/></svg>
-            <h3>1. Nutrients wash in</h3>
-            <p>Rain carries nitrogen and phosphorus from fertilizer, animal waste, leaky septic systems, wastewater and eroding soil into streams, lakes and sounds.</p>
+          <li>
+            <h3>Rain washes in fertilizer</h3>
+            <p>Storms carry nitrogen and phosphorus off lawns, farm fields, pet waste, leaky septic tanks and bare soil into creeks. To algae, that's food.</p>
           </li>
-          <li class="step">
-            <svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="60" cy="28" r="16" fill="#f2c14e"/><g stroke="#f2c14e" stroke-width="4"><path d="M60 2v8M60 46v8M34 28h8M78 28h8M42 10l6 6M72 40l6 6M78 10l-6 6M48 40l-6 6"/></g><rect x="10" y="60" width="100" height="14" rx="4" fill="#3fd0c9" opacity=".6"/></svg>
-            <h3>2. Warm, bright, calm</h3>
-            <p>Many cyanobacteria grow fastest in warm water (roughly above 25 °C / 77 °F). Long sunny days and little wind let the water stratify into a warm surface layer.</p>
+          <li>
+            <h3>The water heats up</h3>
+            <p>Blue-green algae grow fastest in warm water, roughly above 77 °F (25 °C). Long, sunny summer days give them a head start over other algae.</p>
           </li>
-          <li class="step">
-            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="30" width="100" height="40" rx="6" fill="#3fd0c9" opacity=".5"/><g fill="#7bd389"><circle cx="30" cy="34" r="6"/><circle cx="45" cy="31" r="7"/><circle cx="62" cy="34" r="6"/><circle cx="80" cy="31" r="8"/><circle cx="95" cy="35" r="5"/></g></svg>
-            <h3>3. Still water lets cells pile up</h3>
-            <p>In reservoirs, slow tidal rivers and during droughts, water sits for weeks. Cyanobacteria use gas vesicles to float up to the light and form surface scums.</p>
+          <li>
+            <h3>The water sits still</h3>
+            <p>In lakes, slow rivers and during dry spells, water barely moves for weeks. The algae float up toward the light and can pile into a green scum.</p>
           </li>
-          <li class="step">
-            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="30" width="100" height="40" rx="6" fill="#0f2a2e" opacity=".75"/><path d="M30 55l8-4-8-4z" fill="#ccc"/><ellipse cx="45" cy="51" rx="10" ry="4" fill="#ccc" transform="rotate(180 45 51)"/><text x="70" y="56" font-size="12" fill="#f5f1e6" font-family="monospace">O₂ ↓</text></svg>
-            <h3>4. Harm: toxins &amp; low oxygen</h3>
-            <p>Some strains make toxins (like microcystins) that can sicken people and kill dogs. When the bloom dies, decomposing bacteria use up oxygen, which can cause fish kills.</p>
+          <li>
+            <h3>The bloom does damage</h3>
+            <p>Some blooms make toxins. When a bloom dies, the bacteria breaking it down use up the oxygen in the water, and fish can suffocate.</p>
           </li>
         </ol>
-        <div class="callouts">
-          <div class="callout callout-warn">
-            <h3>When in doubt, stay out</h3>
-            <ul>
-              <li>You <strong>cannot tell if a bloom is toxic by looking at it.</strong> Avoid green, blue-green, brown or reddish water, scums and "spilled paint" streaks.</li>
-              <li>Keep <strong>dogs</strong> out — they drink water and lick scum off their fur. If a dog swims in suspect water, rinse it with clean water right away.</li>
-              <li>If a person or pet becomes ill after contact, contact a doctor or veterinarian. The national Poison Help line is <a href="tel:18002221222">1-800-222-1222</a>. Health questions about blooms: NC DHHS Occupational &amp; Environmental Epidemiology, <a href="tel:19197075900">919-707-5900</a>.</li>
-            </ul>
+
+        <div class="advice">
+          <div class="advice-block advice-warn">
+            <h3>If the water looks off, stay out</h3>
+            <p>You can't tell if a bloom is toxic just by looking. Skip swimming or wading in water that looks green, blue-green, brown or red, has a scum on top, or looks like spilled paint.</p>
+            <p><strong>Keep dogs out.</strong> They drink the water and lick scum off their fur. If your dog goes in, rinse it with clean water right away.</p>
+            <p>If a person or pet gets sick after contact, call a doctor or vet. You can also call Poison Help at <a href="tel:18002221222">1-800-222-1222</a>, or NC DHHS's environmental health team at <a href="tel:19197075900">919-707-5900</a>.</p>
           </div>
-          <div class="callout">
-            <h3>Saw a bloom? Report it to NC DEQ</h3>
-            <p>NC's Division of Water Resources tracks algal bloom and fish kill reports from the public, and may sample and test the water.</p>
-            <p><a class="btn btn-primary" href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">Report or track a bloom (NC DEQ)</a></p>
-            <p class="fine">Include a clear photo, location and description. For health information, see <a href="https://www.dph.ncdhhs.gov/algal-blooms" target="_blank" rel="noopener">NC DHHS: Algal blooms</a>.</p>
+          <div class="advice-block">
+            <h3>Seen a bloom? Tell the state</h3>
+            <p>NC DEQ's Division of Water Resources collects reports from the public and may send someone to test the water. A photo, the location and a short description help a lot.</p>
+            <p><a class="btn btn-dark" href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">Report a bloom to NC DEQ</a></p>
+            <p class="fine">Health questions? See <a href="https://www.dph.ncdhhs.gov/algal-blooms" target="_blank" rel="noopener">NC DHHS's page on algal blooms</a>.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- MODEL -->
-    <section id="model" class="section section-ink">
+    <section id="model" class="band band-deep">
       <div class="wrap">
-        <header class="section-head">
-          <p class="eyebrow">04 · The model</p>
-          <h2>How the Bloom-Favorable Conditions Index works</h2>
-          <p>The index is a transparent, rule-based screening score from 0 to 100. It asks one question: <em>"Based on what sensors measured most recently, how favorable is this water for algal growth?"</em> It is <strong>not</strong> a detection, a toxin test, or a swimming advisory.</p>
-        </header>
+        <div class="section-head">
+          <h2>How we come up with the risk score</h2>
+          <p>The score runs from 0 to 100 and answers one question: <em>based on the latest readings, how good are conditions for algae to take off?</em> It can't tell you a bloom is happening or whether the water is toxic. Only a lab test of a water sample can.</p>
+        </div>
         <div class="model-grid">
           <div>
-            <h3>Five factors, weighted</h3>
-            <div class="table-scroll">
-              <table class="model-table" id="factor-table">
-                <thead><tr><th scope="col">Factor</th><th scope="col">Weight</th><th scope="col">Measured as</th><th scope="col">Scoring (0 → 1)</th></tr></thead>
-                <tbody>
-                  <tr><th scope="row">Water temperature</th><td>30</td><td>USGS sensor, °C</td><td>&lt;15 → 0 · 20 → 0.4 · 25 → 0.8 · ≥28 → 1</td></tr>
-                  <tr><th scope="row">Algal activity signals</th><td>25</td><td>Chlorophyll fluorescence, dissolved-oxygen % saturation, pH</td><td>Strongest of: chlorophyll ÷ 40 µg/L (NC standard) · DO 100% → 0, ≥140% → 1 · pH 8 → 0, ≥9 → 1</td></tr>
-                  <tr><th scope="row">Nitrate</th><td>15</td><td>USGS nitrate + nitrite sensor, mg/L as N</td><td>0 → 0 · ≥1.5 mg/L → 1</td></tr>
-                  <tr><th scope="row">Recent rainfall</th><td>15</td><td>Open-Meteo 7-day total, mm</td><td>0 → 0 · ≥40 mm → 1</td></tr>
-                  <tr><th scope="row">Low flow</th><td>15</td><td>Discharge ÷ its 30-day median</td><td>≥2× → 0 · 1× → 0.5 · ≤0.5× → 1</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="formula"><code>Index = 100 × Σ(weight × score) ÷ Σ(weights of factors that have data)</code></p>
+            <h3>We look at five things</h3>
+            <dl class="factors">
+              <div><dt>How warm the water is <span>30 points</span></dt><dd>Below 59 °F counts for nothing. Full points at 82 °F and up.</dd></div>
+              <div><dt>Signs algae are already busy <span>25 points</span></dt><dd>We use whichever is strongest: the amount of green pigment (chlorophyll) compared with NC's limit of 40 µg/L, extra oxygen from algae photosynthesizing, or pH climbing toward 9.</dd></div>
+              <div><dt>Nitrate in the water <span>15 points</span></dt><dd>Fertilizer-type nitrogen. Full points at 1.5 mg/L.</dd></div>
+              <div><dt>Rain in the past week <span>15 points</span></dt><dd>More rain means more runoff. Full points at 40 mm (about 1.6 inches).</dd></div>
+              <div><dt>How slowly the water is moving <span>15 points</span></dt><dd>We compare today's flow with the last month. Half the usual flow or less gets full points.</dd></div>
+            </dl>
+            <p class="fine">If a sensor doesn't measure something, we leave that factor out and scale the rest up to 100.</p>
           </div>
           <div>
-            <h3>Reading the result</h3>
+            <h3>What the score means</h3>
             <ul class="levels">
-              <li><i class="dot lvl-low">L</i><b>0–29 Low</b> — measured conditions don't currently favor blooms.</li>
-              <li><i class="dot lvl-moderate">M</i><b>30–54 Moderate</b> — some bloom-favoring conditions.</li>
-              <li><i class="dot lvl-elevated">E</i><b>55–74 Elevated</b> — several bloom-favoring conditions.</li>
-              <li><i class="dot lvl-high">H</i><b>75–100 High</b> — conditions strongly favor bloom growth.</li>
+              <li><i class="dot lvl-low">L</i><span><b>Low, 0 to 29.</b> Conditions aren't favoring algae right now.</span></li>
+              <li><i class="dot lvl-moderate">M</i><span><b>Moderate, 30 to 54.</b> Some things are lining up.</span></li>
+              <li><i class="dot lvl-elevated">E</i><span><b>Elevated, 55 to 74.</b> Several things are lining up.</span></li>
+              <li><i class="dot lvl-high">H</i><span><b>High, 75 to 100.</b> Conditions strongly favor a bloom.</span></li>
             </ul>
-            <h3>Confidence = how much we could measure</h3>
-            <p>Most stations only measure some factors. Missing factors are dropped and the rest re-weighted. <b>High</b> confidence means ≥75% of the total weight had data; <b>Moderate</b> ≥45%; otherwise <b>Low</b>. No index is shown without water temperature.</p>
-            <h3>Honest limitations</h3>
-            <ul class="tight">
-              <li>Weights and thresholds come from published bloom science and NC water-quality standards, but the index has <b>not been validated</b> against NC bloom records.</li>
-              <li>Phosphorus is often the key nutrient in freshwater but is not measured by continuous sensors, so it's missing.</li>
-              <li>Fluorescence chlorophyll is an estimate, not a lab chlorophyll-a result. Most USGS data are <b>provisional</b> and can be revised.</li>
-              <li>A sensor sees one spot. Blooms are patchy and can drift into coves with wind.</li>
-              <li>Blooms can also occur in cool water, so a Low score is not an all-clear.</li>
+            <h3>How sure are we?</h3>
+            <p>Most sensors only measure a few of the five things. When a sensor covers at least three-quarters of the points, we call the score <b>fairly sure</b>. Under half, it's <b>a rough guess</b>. With no water temperature, we don't score it at all.</p>
+            <h3>What this score can't do</h3>
+            <ul class="plain-list">
+              <li>We built it from published research and NC's water rules, but haven't tested it against real NC bloom records yet.</li>
+              <li>Phosphorus matters a lot in lakes, but sensors can't measure it continuously, so it's missing.</li>
+              <li>Most recent USGS data are provisional, which means they can still be corrected.</li>
+              <li>A sensor sees one spot. Blooms are patchy and drift with the wind, and some form in cool water. A low score doesn't mean the water is safe.</li>
             </ul>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ACT -->
-    <section id="act" class="section">
+    <section id="act" class="band">
       <div class="wrap">
-        <header class="section-head">
-          <p class="eyebrow">05 · Take action</p>
-          <h2>Protect your local waterway</h2>
-          <p>Most nutrient pollution in NC is "nonpoint" — it comes from many small sources across a watershed. That means everyday choices add up.</p>
-        </header>
-        <div class="cards">
-          <article class="card"><h3>Fertilize smart</h3><p>Get a free or low-cost soil test from the NC Department of Agriculture before fertilizing — you may not need phosphorus at all. Never fertilize before a forecast storm, and sweep granules off driveways.</p></article>
-          <article class="card"><h3>Scoop the poop</h3><p>Pet waste carries nitrogen, phosphorus and bacteria straight to storm drains, which in most NC towns flow untreated to creeks. Bag it and trash it.</p></article>
-          <article class="card"><h3>Plant a buffer</h3><p>A strip of native trees, shrubs and grasses along a stream or pond traps sediment and absorbs nutrients. NC requires protected riparian buffers in basins such as the Neuse and Tar-Pamlico.</p></article>
-          <article class="card"><h3>Slow the flow</h3><p>Rain barrels, rain gardens and directing downspouts onto grass let water soak in instead of rushing off roofs and pavement carrying pollutants.</p></article>
-          <article class="card"><h3>Conserve water</h3><p>Overwatering lawns washes fertilizer away, and less indoor water use means less wastewater to treat. Water early in the morning, only when needed.</p></article>
-          <article class="card"><h3>Keep drains clean</h3><p>Grass clippings and leaves release phosphorus as they rot. Keep them out of streets and gutters — compost or mulch them instead.</p></article>
-          <article class="card"><h3>Care for septic systems</h3><p>Have your septic tank inspected and pumped regularly (typically every 3–5 years). A failing system leaks nutrients into groundwater and streams.</p></article>
-          <article class="card"><h3>Be a citizen scientist</h3><p>Report suspected blooms to NC DEQ with a photo, or join a local stream-monitoring or riverkeeper group in your basin.</p></article>
+        <div class="section-head">
+          <h2>What you can do at home</h2>
+          <p>Most of the nutrients feeding blooms in NC don't come from one pipe. They come from thousands of yards, driveways and fields. So small habits add up.</p>
         </div>
+        <ul class="actions">
+          <li><h3>Test before you fertilize</h3><p>The NC Department of Agriculture tests soil for free most of the year. Many NC lawns already have enough phosphorus. Don't fertilize right before a storm, and sweep stray pellets off the driveway.</p></li>
+          <li><h3>Pick up after your dog</h3><p>In most towns, storm drains go straight to the creek with no treatment. Pet waste left on the ground washes right in.</p></li>
+          <li><h3>Let the stream bank grow</h3><p>A strip of native trees, shrubs and tall grass along a creek catches dirt and soaks up nutrients. NC requires these buffers in places like the Neuse and Tar-Pamlico river basins.</p></li>
+          <li><h3>Give rain somewhere to soak in</h3><p>Point downspouts at the lawn, add a rain barrel, or plant a rain garden, so roof water doesn't rush across pavement.</p></li>
+          <li><h3>Water the lawn less</h3><p>Overwatering washes fertilizer away. Water early in the morning, deeply and only when the grass needs it.</p></li>
+          <li><h3>Keep leaves out of the gutter</h3><p>Leaves and grass clippings soaking in a gutter release phosphorus. Mulch them or compost them instead.</p></li>
+          <li><h3>Look after the septic tank</h3><p>Get it inspected and pumped every 3 to 5 years. A failing system leaks nutrients into groundwater and streams.</p></li>
+          <li><h3>Report what you see</h3><p>Send NC DEQ a photo of anything that looks like a bloom, or join a local stream monitoring or riverkeeper group.</p></li>
+        </ul>
       </div>
     </section>
 
-    <!-- GAME -->
-    <section id="game" class="section section-tint">
+    <section id="game" class="band band-mist">
       <div class="wrap">
-        <header class="section-head">
-          <p class="eyebrow">06 · Mini-game</p>
+        <div class="section-head">
           <h2>Runoff Rescue</h2>
-          <p>You're the new watershed steward for a small NC neighborhood upstream of a lake. Make eight everyday decisions. Each choice changes how much nutrient runoff reaches the lake — and its bloom risk.</p>
-        </header>
+          <p>You live upstream of a lake. Make eight everyday decisions and watch what happens to the water downstream.</p>
+        </div>
         <div class="game" id="game-root">
           <div class="game-lake" aria-hidden="true">
             <svg viewBox="0 0 300 180" id="lake-svg">
-              <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeef0"/><stop offset="1" stop-color="#f5f1e6"/></linearGradient></defs>
-              <rect width="300" height="180" fill="url(#sky)"/>
-              <path d="M0 70 L60 40 L110 62 L170 30 L230 58 L300 44 L300 90 L0 90Z" fill="#9cc79a"/>
-              <g id="houses"><rect x="30" y="72" width="22" height="16" fill="#e8dfc8"/><path d="M28 72l13-10 13 10z" fill="#8a5a2b"/><rect x="240" y="70" width="22" height="16" fill="#e8dfc8"/><path d="M238 70l13-10 13 10z" fill="#8a5a2b"/></g>
-              <path id="lake-water" d="M0 100 Q75 88 150 100 T300 100 V180 H0Z" fill="#3fa7c9"/>
+              <rect width="300" height="180" fill="#dcecef"/>
+              <path d="M0 70 L60 40 L110 62 L170 30 L230 58 L300 44 L300 90 L0 90Z" fill="#8fb98a"/>
+              <g><rect x="30" y="72" width="22" height="16" fill="#fff"/><path d="M28 72l13-10 13 10z" fill="#0e3446"/><rect x="240" y="70" width="22" height="16" fill="#fff"/><path d="M238 70l13-10 13 10z" fill="#0e3446"/></g>
+              <path id="lake-water" d="M0 100 Q75 88 150 100 T300 100 V180 H0Z" fill="#3f8fa3"/>
               <g id="bloom-blobs"></g>
             </svg>
             <div class="meter" role="img" id="meter-label" aria-label="Lake bloom risk">
@@ -263,50 +243,46 @@
             </div>
           </div>
           <div class="game-panel">
-            <div class="game-top">
-              <div class="progress" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
-              <p class="game-meta"><span id="game-step">Decision 1 of 8</span> · Score <b id="game-score">0</b></p>
-            </div>
+            <div class="progress" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+            <p class="game-meta"><span id="game-step">Decision 1 of 8</span>, score <b id="game-score">0</b></p>
             <h3 id="game-q" tabindex="-1">Loading…</h3>
             <p id="game-context" class="game-context"></p>
             <div id="game-choices" class="choices" role="group" aria-labelledby="game-q"></div>
             <div id="game-feedback" class="feedback" aria-live="polite"></div>
-            <div class="game-nav"><button id="game-next" class="btn btn-primary" hidden>Next decision →</button></div>
+            <div class="game-nav"><button id="game-next" class="btn btn-dark" hidden>Next decision</button></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- DATA -->
-    <section id="data" class="section">
+    <section id="data" class="band">
       <div class="wrap">
-        <header class="section-head">
-          <p class="eyebrow">07 · Transparency</p>
-          <h2>Data, sources &amp; uncertainty</h2>
-        </header>
+        <div class="section-head">
+          <h2>Where the data comes from</h2>
+          <p>Every number on this site comes from a public source and shows when it was measured. If something is missing, old or practice data, we say so.</p>
+        </div>
         <div class="data-grid">
           <div>
-            <h3>This snapshot</h3>
+            <h3>The data you're seeing now</h3>
             <div id="snapshot-info" class="snapshot-info"></div>
             <h3>Sources</h3>
             <ul class="sources">
-              <li><a href="https://api.waterdata.usgs.gov/" target="_blank" rel="noopener">USGS Water Data APIs</a> — continuous water temperature, discharge, dissolved oxygen, pH, chlorophyll and nitrate sensors; daily means for trends. Public domain. Most recent data are <em>provisional</em>.</li>
-              <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> — modelled daily rainfall and air temperature (CC BY 4.0). Weather model output, not a rain gauge.</li>
-              <li><a href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">NC DEQ Division of Water Resources</a> — official algal bloom and fish kill reports. Its dashboard data require sign-in, so BloomWatch links to it instead of copying reports.</li>
-              <li><a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" target="_blank" rel="noopener">US Census Bureau</a> cartographic boundary (via the <a href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener">us-atlas</a> package) — NC outline.</li>
-              <li>Map tiles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Map library: <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</li>
-              <li>Thresholds: NC water-quality standards 15A NCAC 02B .0211 (chlorophyll-a 40 µg/L; pH 6.0–9.0); Paerl &amp; Huisman (2008), <i>Science</i> 320:57–58, "Blooms like it hot".</li>
+              <li><a href="https://api.waterdata.usgs.gov/" target="_blank" rel="noopener">U.S. Geological Survey (USGS) Water Data</a>: sensors in the water measuring temperature, flow, oxygen, pH, chlorophyll and nitrate. Public domain.</li>
+              <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>: rainfall and air temperature from weather models (not rain gauges). Licensed CC BY 4.0.</li>
+              <li><a href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">NC DEQ Division of Water Resources</a>: the official record of bloom reports. Their dashboard requires a login, so we link to it instead of copying it.</li>
+              <li>State outline from the <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html" target="_blank" rel="noopener">US Census Bureau</a> via <a href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener">us-atlas</a>. Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, drawn with <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</li>
+              <li>Science: Paerl and Huisman (2008), "Blooms Like It Hot," <i>Science</i> 320:57–58. NC water-quality standards, 15A NCAC 02B .0211.</li>
             </ul>
           </div>
           <div>
-            <h3>What we will never do</h3>
-            <ul class="tight">
-              <li>Invent live data or fill gaps with guesses.</li>
-              <li>Call an index score a confirmed bloom or toxin detection.</li>
-              <li>Hide when data are old, provisional, missing or sample.</li>
+            <h3>Promises</h3>
+            <ul class="plain-list">
+              <li>We never make up a reading or fill in a gap with a guess.</li>
+              <li>We never call a score a confirmed bloom.</li>
+              <li>We always show when data is old, provisional or for practice.</li>
             </ul>
-            <h3>Fetch log</h3>
-            <div id="fetch-errors" class="fine">No problems reported.</div>
+            <h3>Problems during the last update</h3>
+            <div id="fetch-errors" class="fine">None.</div>
           </div>
         </div>
       </div>
@@ -315,8 +291,8 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <p><b>NC BloomWatch</b> is an independent educational project, not an official government product. For official advisories, contact <a href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">NC DEQ</a> or your local health department.</p>
-      <p class="fine">Code: MIT License. Data belong to their providers (see Data &amp; sources).</p>
+      <p>NC BloomWatch is an independent student project, not an official government site. For official advisories, contact <a href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">NC DEQ</a> or your county health department.</p>
+      <p class="fine">Code under the MIT License. Data belongs to the sources listed above.</p>
     </div>
   </footer>
 

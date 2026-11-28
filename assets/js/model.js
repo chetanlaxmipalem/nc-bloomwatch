@@ -18,22 +18,22 @@ export const FACTORS = {
     why: "Many cyanobacteria grow fastest in warm water, generally above about 25 °C.",
   },
   algae: {
-    label: "Algal activity signals",
+    label: "Signs algae are busy",
     weight: 25,
     why: "Chlorophyll fluorescence, oxygen supersaturation and high pH show photosynthesis is intense.",
   },
   nutrients: {
-    label: "Nitrate (nutrient supply)",
+    label: "Nitrate (algae food)",
     weight: 15,
     why: "Nitrogen and phosphorus fuel algal growth; only nitrate is measured continuously at a few sites.",
   },
   rainfall: {
-    label: "Recent rainfall (runoff pulse)",
+    label: "Rain in the past week",
     weight: 15,
     why: "Rain washes fertilizer, manure and soil-bound phosphorus into waterways.",
   },
   flow: {
-    label: "Low flow / stagnation",
+    label: "Slow-moving water",
     weight: 15,
     why: "Slow, still water lets algae accumulate instead of being flushed downstream.",
   },
@@ -84,10 +84,10 @@ export function scoreFlow(q, median) {
 }
 
 export const LEVELS = [
-  { min: 75, key: "high", label: "High", text: "Conditions strongly favor bloom growth." },
-  { min: 55, key: "elevated", label: "Elevated", text: "Several bloom-favoring conditions are present." },
-  { min: 30, key: "moderate", label: "Moderate", text: "Some bloom-favoring conditions are present." },
-  { min: 0, key: "low", label: "Low", text: "Measured conditions do not currently favor blooms." },
+  { min: 75, key: "high", label: "High", text: "Conditions strongly favor a bloom. Be careful around this water." },
+  { min: 55, key: "elevated", label: "Elevated", text: "Several things that help algae grow are lining up." },
+  { min: 30, key: "moderate", label: "Moderate", text: "A few things that help algae grow are present." },
+  { min: 0, key: "low", label: "Low", text: "Conditions aren't favoring algae right now. That doesn't guarantee the water is safe." },
 ];
 
 export const levelFor = (score) => LEVELS.find((l) => score >= l.min);

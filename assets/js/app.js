@@ -1,16 +1,18 @@
 import { CONFIG, READING_LABELS } from "./config.js";
 import { computeIndex, inputsFromSite, isFresh, MAX_READING_AGE_HOURS } from "./model.js";
-import { lineChart, rainChart, gauge } from "./charts.js";
+import { lineChart, rainChart } from "./charts.js";
 import { initGame } from "./game.js";
 
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const LEVEL_COLOR = { low: "#2e7d5b", moderate: "#9a7a0c", elevated: "#c25a14", high: "#b3261e", none: "#6b7a7c" };
+const LEVEL_COLOR = { low: "#2f7d4f", moderate: "#9a7400", elevated: "#c4591a", high: "#b42318", none: "#66767b" };
 const LEVEL_LETTER = { low: "L", moderate: "M", elevated: "E", high: "H", none: "?" };
-const fmtTime = (iso) => iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "—";
+// Plain-language names for the model's confidence levels
+const SURE = { High: "Fairly sure", Moderate: "Somewhat sure", Low: "Rough guess" };
+const fmtTime = (iso) => iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "unknown time";
 const hoursAgo = (iso, now = Date.now()) => (now - new Date(iso).getTime()) / 36e5;
-const ago = (h) => h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`;
+const ago = (h) => h < 1 ? "less than an hour ago" : h < 1.5 ? "1 hour ago" : h < 48 ? `${Math.round(h)} hours ago` : `${Math.round(h / 24)} days ago`;
 function haversineKm(a, b) {
   const R = 6371, t = Math.PI / 180;
   const dLat = (b.lat - a.lat) * t, dLon = (b.lon - a.lon) * t;
@@ -18,20 +20,47 @@ function haversineKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const cToF = (c) => (c * 9) / 5 + 32;
+const kmToMi = (km) => km * 0.621371;
 const fmtValue = (key, r) => {
   const v = r.value;
-  if (key === "water_temp") return `${v.toFixed(1)} °C (${cToF(v).toFixed(0)} °F)`;
-  const unit = (r.unit || "").replace("degC", "°C").replace("ug/L", "µg/L").replace("ft^3/s", "ft³/s");
-  return `${Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : v.toFixed(2)} ${unit}`;
+  if (key === "water_temp") return `${cToF(v).toFixed(0)} °F (${v.toFixed(1)} °C)`;
+  if (key === "discharge") return `${Math.round(v).toLocaleString()} cubic feet per second`;
+  const unit = (r.unit || "").replace("degC", "°C").replace("ug/L", "µg/L").replace("std units", "").trim();
+  return `${Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : v.toFixed(1)} ${unit}`.trim();
 };
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** One plain sentence explaining what a reading means. */
+function meaning(key, v, site) {
+  switch (key) {
+    case "water_temp":
+      return v >= 25 ? "Warm enough for blue-green algae to grow fast." : v >= 20 ? "Warm. Algae can grow well." : v >= 15 ? "Cool. Algae grow slowly." : "Cold. Little algae growth expected.";
+    case "chlorophyll":
+      return v >= 40 ? "Green pigment in algae. This is above NC's limit of 40." : "Green pigment in algae, estimated by a sensor. NC's limit is 40.";
+    case "phycocyanin":
+      return "A blue pigment made by blue-green algae.";
+    case "do_pct":
+      return v > 110 ? "More oxygen than normal, a sign algae are photosynthesizing hard." : v < 80 ? "Less oxygen than normal, which stresses fish." : "Oxygen is in the normal range.";
+    case "do_mgl":
+      return v < 5 ? "Low. NC aims to keep oxygen at 5 or higher for fish." : "Oxygen fish need to breathe. NC aims for 5 or higher.";
+    case "ph":
+      return v > 9 ? "Above NC's range of 6 to 9. Heavy algae growth can push pH up." : v >= 8 ? "On the high side, which can happen when algae are busy." : "In the normal range.";
+    case "nitrate":
+      return "Nitrogen from fertilizer, waste and runoff. Algae feed on it.";
+    case "discharge":
+      return site.discharge_median_30d ? `About ${Math.round((v / site.discharge_median_30d) * 100)}% of this month's usual flow.` : "How much water is flowing past the sensor.";
+    default:
+      return "";
+  }
+}
 
 /* ---------- state ---------- */
-const state = { snapshot: null, mode: "loading", sites: [], waterbodies: [], selected: null, filter: "all", query: "", markers: new Map(), map: null, now: Date.now() };
+const state = { snapshot: null, mode: "loading", sites: [], waterbodies: [], selected: null, filter: "all", query: "", map: null, now: Date.now() };
 
 /* ---------- data loading ---------- */
 async function getJSON(url) {
   const r = await fetch(url, { cache: "no-store" });
-  if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
+  if (!r.ok) throw new Error(`Couldn't load ${url} (HTTP ${r.status})`);
   return r.json();
 }
 
@@ -40,10 +69,10 @@ async function loadSnapshot() {
   try {
     const live = await getJSON(CONFIG.liveDataUrl);
     if (live.mode === "live" && live.sites?.length) return { snap: live, mode: "live" };
-    reason = "The latest automated fetch could not retrieve USGS data" + (live.errors?.length ? ` (${live.errors.length} problems logged below)` : "") + ".";
+    reason = "The last automatic update couldn't reach USGS. Details are at the bottom of the page.";
     state.liveErrors = live.errors || [];
   } catch {
-    reason = "No live snapshot has been generated yet (the GitHub Action creates data/latest.json).";
+    reason = "Live readings haven't been downloaded yet.";
   }
   const sample = await getJSON(CONFIG.sampleDataUrl);
   return { snap: sample, mode: "sample", reason };
@@ -62,6 +91,7 @@ async function boot() {
     state.sites = snap.sites.map((s) => ({ ...s, kind: "site", index: computeIndex(inputsFromSite(s, state.now)) }));
     state.waterbodies = wb.waterbodies.map((w, i) => ({ ...w, id: `WB-${i}`, kind: "waterbody" }));
     renderStatus(reason);
+    renderHero();
     renderStatewide();
     renderSnapshotInfo();
     initMap(boundary);
@@ -70,7 +100,8 @@ async function boot() {
     restoreFromHash();
   } catch (err) {
     console.error(err);
-    $("#data-status").innerHTML = `<span class="pill pill-stale">Data failed to load</span><p>${esc(err.message)}. If you opened index.html directly from disk, run a local server instead (see README).</p>`;
+    $("#hero-summary").textContent = "We couldn't load any data.";
+    $("#data-status").textContent = `${err.message}. If you opened index.html straight from your computer, start a local server instead (the README explains how).`;
   }
 }
 
@@ -80,58 +111,65 @@ function renderStatus(reason) {
   if (state.mode === "live") {
     const h = hoursAgo(s.generated_at);
     const stale = h > CONFIG.staleAfterHours;
-    box.innerHTML = `<span class="pill ${stale ? "pill-stale" : "pill-live"}">${stale ? "Live snapshot · out of date" : "Live snapshot"}</span>
-      <p>USGS + Open-Meteo data fetched <b>${esc(fmtTime(s.generated_at))}</b> (${ago(h)}).${stale ? " The automatic update may have failed; values may not reflect current conditions." : ""}</p>`;
+    box.innerHTML = stale
+      ? `<span class="badge badge-stale">Out of date</span>Last updated ${ago(h)}. The automatic update may have stopped, so these readings may not match today's conditions.`
+      : `<span class="badge badge-live">Live</span>Updated ${ago(h)} from USGS sensors and Open-Meteo weather.`;
   } else {
-    box.innerHTML = `<span class="pill pill-sample">Sample data</span><p>${esc(reason)}</p>`;
+    box.innerHTML = `<span class="badge badge-sample">Practice data</span>${esc(reason)}`;
     $("#sample-banner").hidden = false;
     $("#sample-reason").textContent = reason;
   }
+}
+
+/** The hero's one-sentence summary and the Secchi disk depth. */
+function renderHero() {
   const scored = state.sites.filter((x) => x.index);
-  const counts = { high: 0, elevated: 0, moderate: 0, low: 0 };
-  scored.forEach((x) => counts[x.index.level.key]++);
-  $("#hero-stats").innerHTML = `
-    <div><dt>Stations reporting</dt><dd>${state.sites.length}</dd></div>
-    <div><dt>With an index</dt><dd>${scored.length}</dd></div>
-    <div><dt>Elevated or high</dt><dd>${counts.high + counts.elevated}</dd></div>
-    <div><dt>Mode</dt><dd>${state.mode === "live" ? "LIVE" : "SAMPLE"}</dd></div>`;
+  const lined = scored.filter((x) => ["high", "elevated"].includes(x.index.level.key)).length;
+  const where = state.mode === "sample" ? "practice sensors" : "sensors in North Carolina waters";
+  $("#hero-summary").innerHTML = scored.length
+    ? `Right now, <strong>${lined} of ${scored.length}</strong> ${where} show conditions that favor an algae bloom.`
+    : "Right now, none of the sensors we checked have a recent water temperature, so we can't score them.";
+  // Murkier water = the disk disappears sooner. Purely illustrative.
+  const avg = scored.length ? scored.reduce((a, s) => a + s.index.score, 0) / scored.length : 30;
+  const depth = 330 - (avg / 100) * 190; // shallow when risky
+  requestAnimationFrame(() => {
+    $("#disk").setAttribute("transform", `translate(120 ${depth.toFixed(0)})`);
+    $("#rope").setAttribute("y2", depth.toFixed(0));
+    $("#murk").setAttribute("opacity", (avg / 100 * 0.55).toFixed(2));
+  });
 }
 
 function renderStatewide() {
   const scored = state.sites.filter((x) => x.index);
-  const temps = state.sites.map((s) => s.readings?.water_temp).filter((r) => r && isFresh(r, state.now));
-  const warm = temps.length ? Math.max(...temps.map((r) => r.value)) : null;
-  const warmSite = warm != null ? state.sites.find((s) => s.readings?.water_temp?.value === warm) : null;
+  const temps = state.sites.filter((s) => s.readings?.water_temp && isFresh(s.readings.water_temp, state.now));
+  const warmSite = temps.sort((a, b) => b.readings.water_temp.value - a.readings.water_temp.value)[0];
   const top = [...scored].sort((a, b) => b.index.score - a.index.score)[0];
-  $("#statewide").innerHTML = `
-    <div class="stat"><div class="k">Stations in this snapshot</div><div class="v">${state.sites.length}</div></div>
-    <div class="stat"><div class="k">Median index (scored stations)</div><div class="v">${scored.length ? median(scored.map((s) => s.index.score)) : "—"}</div></div>
-    <div class="stat"><div class="k">Warmest water reading</div><div class="v">${warm != null ? warm.toFixed(1) + "°C" : "—"}</div>${warmSite ? `<button class="linkbtn fine" data-select="${esc(warmSite.id)}">${esc(warmSite.name)}</button>` : ""}</div>
-    <div class="stat"><div class="k">Highest index</div><div class="v">${top ? top.index.score : "—"}</div>${top ? `<button class="linkbtn fine" data-select="${esc(top.id)}">${esc(top.name)}</button>` : ""}</div>`;
+  const parts = [`We're tracking ${plural(state.sites.length, "sensor")} across the state, and ${scored.length} of them have enough data for a score.`];
+  if (top) parts.push(`The highest score is ${top.index.score}, at <button class="linkbtn" data-select="${esc(top.id)}">${esc(top.name)}</button>.`);
+  if (warmSite) parts.push(`The warmest water is ${cToF(warmSite.readings.water_temp.value).toFixed(0)} °F, at <button class="linkbtn" data-select="${esc(warmSite.id)}">${esc(warmSite.name)}</button>.`);
+  $("#statewide").innerHTML = parts.join(" ");
   $("#statewide").querySelectorAll("[data-select]").forEach((b) => b.addEventListener("click", () => select(b.dataset.select, true)));
 }
-const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 
 function renderSnapshotInfo() {
   const s = state.snapshot;
   $("#snapshot-info").innerHTML = `<dl>
-    <dt>Mode</dt><dd>${state.mode === "live" ? "Live (automated fetch)" : "SAMPLE — synthetic demonstration data"}</dd>
-    <dt>Generated</dt><dd>${esc(fmtTime(s.generated_at))}</dd>
-    <dt>Stations</dt><dd>${s.sites.length}</dd>
-    <dt>Reading age limit</dt><dd>Readings older than ${MAX_READING_AGE_HOURS} h are shown but excluded from the index</dd>
+    <dt>Type</dt><dd>${state.mode === "live" ? "Live readings, downloaded automatically" : "Practice data (made up, for demonstration)"}</dd>
+    <dt>Downloaded</dt><dd>${esc(fmtTime(s.generated_at))}</dd>
+    <dt>Sensors</dt><dd>${s.sites.length}</dd>
+    <dt>Old readings</dt><dd>Anything older than ${MAX_READING_AGE_HOURS} hours is shown but left out of the score.</dd>
   </dl>
-  ${(s.notes || []).map((n) => `<p class="fine">• ${esc(n)}</p>`).join("")}`;
+  <ul class="plain-list fine">${(s.notes || []).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
   const errs = [...(s.errors || []), ...(state.liveErrors || [])];
-  if (errs.length) $("#fetch-errors").innerHTML = `<ul class="tight">${errs.slice(0, 20).map((e) => `<li><code>${esc(e)}</code></li>`).join("")}</ul>`;
+  if (errs.length) $("#fetch-errors").innerHTML = `<ul class="plain-list">${errs.slice(0, 20).map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
 }
 
 /* ---------- map ---------- */
 function initMap(boundary) {
-  if (!window.L) { $("#map").innerHTML = `<p class="notice" style="margin:1rem">The map library failed to load. Use the list to explore locations.</p>`; return; }
+  if (!window.L) { $("#map").innerHTML = `<p class="notice" style="margin:1rem">The map didn't load. You can still use the list to pick a place.</p>`; return; }
   const bounds = L.latLngBounds(CONFIG.ncBounds);
   const map = L.map("map", { maxBounds: bounds.pad(0.25), minZoom: 6, zoomSnap: 0.25, scrollWheelZoom: false });
   map.fitBounds(bounds);
-  // Re-measure once layout and fonts settle, and whenever the window changes size.
   const refit = () => { map.invalidateSize(); if (!state.selected) map.fitBounds(bounds); };
   setTimeout(refit, 300);
   window.addEventListener("resize", () => map.invalidateSize());
@@ -140,27 +178,25 @@ function initMap(boundary) {
   map.on("blur", () => map.scrollWheelZoom.disable());
 
   if (boundary) {
-    // Dim everything outside North Carolina so the state stays the focus.
+    // Shade everything outside North Carolina so the state stays the focus.
     const polys = boundary.geometry.type === "MultiPolygon" ? boundary.geometry.coordinates : [boundary.geometry.coordinates];
     const holes = polys.map((p) => p[0].map(([x, y]) => [y, x]));
-    L.polygon([[[90, -180], [90, 180], [-90, 180], [-90, -180]], ...holes], { stroke: false, fillColor: "#0f2a2e", fillOpacity: 0.35, interactive: false }).addTo(map);
-    L.geoJSON(boundary, { style: { color: "#0f2a2e", weight: 2, fill: false }, interactive: false }).addTo(map);
+    L.polygon([[[90, -180], [90, 180], [-90, 180], [-90, -180]], ...holes], { stroke: false, fillColor: "#0e3446", fillOpacity: 0.4, interactive: false }).addTo(map);
+    L.geoJSON(boundary, { style: { color: "#0e3446", weight: 2, fill: false }, interactive: false }).addTo(map);
   }
 
   for (const s of state.sites) {
     const lvl = s.index?.level.key || "none";
     const icon = L.divIcon({ className: "site-marker", html: `<i class="dot lvl-${lvl}">${LEVEL_LETTER[lvl]}</i>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-    const label = `${s.name}: ${s.index ? `${s.index.level.label} (${s.index.score})` : "no index"}`;
+    const label = `${s.name}: ${s.index ? `${s.index.level.label} risk, score ${s.index.score}` : "not enough data"}`;
     const m = L.marker([s.lat, s.lon], { icon, title: label, alt: label, keyboard: false, riseOnHover: true, zIndexOffset: s.index ? s.index.score * 10 : 0 }).addTo(map);
     m.on("click", () => select(s.id, false));
-    state.markers.set(s.id, m);
   }
   for (const w of state.waterbodies) {
     const icon = L.divIcon({ className: "wb-marker", html: `<i class="diamond"></i>`, iconSize: [16, 16], iconAnchor: [8, 8] });
     const m = L.marker([w.lat, w.lon], { icon, title: w.name, keyboard: false }).addTo(map);
     m.bindTooltip(w.name, { direction: "top", offset: [0, -6] });
     m.on("click", () => select(w.id, false));
-    state.markers.set(w.id, m);
   }
   state.map = map;
 }
@@ -175,30 +211,26 @@ function setupSearch() {
   }));
 }
 
-function allItems() {
-  return [...state.sites, ...state.waterbodies];
-}
+const allItems = () => [...state.sites, ...state.waterbodies];
 
 function renderResults() {
   const q = state.query;
-  let items = allItems().filter((it) => {
-    if (state.filter !== "all") {
-      if (it.kind !== "site" || it.index?.level.key !== state.filter) return false;
-    }
+  const items = allItems().filter((it) => {
+    if (state.filter !== "all" && (it.kind !== "site" || it.index?.level.key !== state.filter)) return false;
     if (!q) return true;
     const hay = [it.name, it.id, it.county, it.basin, ...(it.aka || [])].join(" ").toLowerCase();
     return q.split(/\s+/).every((t) => hay.includes(t));
   });
   items.sort((a, b) => (b.kind === "waterbody") - (a.kind === "waterbody") || (b.index?.score ?? -1) - (a.index?.score ?? -1) || a.name.localeCompare(b.name));
-  $("#result-count").textContent = `${items.length} location${items.length === 1 ? "" : "s"}`;
+  $("#result-count").textContent = items.length ? `${plural(items.length, "place")}` : "";
   $("#results").innerHTML = items.slice(0, 300).map((it) => {
     const lvl = it.kind === "site" ? (it.index?.level.key || "none") : null;
     const icon = it.kind === "site" ? `<i class="dot lvl-${lvl}" aria-hidden="true">${LEVEL_LETTER[lvl]}</i>` : `<i class="diamond" aria-hidden="true" style="margin:5px"></i>`;
     const meta = it.kind === "site"
-      ? `${it.index ? `${it.index.level.label} · index ${it.index.score}` : "No index"}${it.county ? ` · ${esc(it.county)}` : ""}`
-      : `${esc(it.type)} · ${esc(it.basin)} basin`;
+      ? `${it.index ? `${it.index.level.label} risk, score ${it.index.score}` : "Not enough data to score"}${it.county ? `, ${esc(it.county)}` : ""}`
+      : `${esc(it.type)} in the ${esc(it.basin)} basin`;
     return `<li><button class="result" data-id="${esc(it.id)}" ${state.selected === it.id ? 'aria-current="true"' : ""}>${icon}<span class="r-name">${esc(it.name)}</span><span class="r-meta">${meta}</span></button></li>`;
-  }).join("") || `<li class="fine" style="padding:.6rem">No matches. Try a lake name, river basin or county.</li>`;
+  }).join("") || `<li style="padding:.8rem .3rem">Nothing matches that. Try a lake name, a river basin like "Neuse", or a county.</li>`;
   $("#results").querySelectorAll(".result").forEach((b) => b.addEventListener("click", () => select(b.dataset.id, true)));
 }
 
@@ -211,9 +243,8 @@ function select(id, scroll) {
   renderResults();
   if (state.map) state.map.flyTo([it.lat, it.lon], Math.max(state.map.getZoom(), 9), { duration: 0.6 });
   it.kind === "site" ? renderSite(it) : renderWaterbody(it);
-  if (scroll) $("#dashboard").scrollIntoView();
   $("#dash-title").setAttribute("tabindex", "-1");
-  if (scroll) $("#dash-title").focus({ preventScroll: true });
+  if (scroll) { $("#dashboard").scrollIntoView(); $("#dash-title").focus({ preventScroll: true }); }
 }
 
 function restoreFromHash() {
@@ -223,83 +254,84 @@ function restoreFromHash() {
 
 function readingsTable(site) {
   const rows = Object.entries(site.readings || {}).map(([k, r]) => {
-    const h = hoursAgo(r.time, state.now);
     const fresh = isFresh(r, state.now);
-    const label = READING_LABELS[k] || r.parameter_name || k;
+    const label = READING_LABELS[k] || r.parameter_name || `USGS code ${r.parameter_code}`;
+    const when = state.mode === "sample" ? "Practice reading" : `${ago(hoursAgo(r.time, state.now))}`;
     const tags = [
-      r.approval_status ? `<span class="tag ${/prov/i.test(r.approval_status) ? "tag-prov" : ""}">${esc(r.approval_status)}</span>` : "",
-      !fresh ? `<span class="tag tag-old">older than ${MAX_READING_AGE_HOURS} h · not used</span>` : "",
-      r.qualifier ? `<span class="tag">qualifier: ${esc(Array.isArray(r.qualifier) ? r.qualifier.join(", ") : r.qualifier)}</span>` : "",
-      k.startsWith("other_") ? `<span class="tag">unverified parameter · not used</span>` : "",
+      /prov/i.test(r.approval_status || "") ? `<span class="tag tag-prov" title="USGS hasn't finished checking this value, so it could change.">Provisional</span>` : "",
+      !fresh ? `<span class="tag tag-old">Too old to use in the score</span>` : "",
+      r.qualifier ? `<span class="tag">USGS note: ${esc(Array.isArray(r.qualifier) ? r.qualifier.join(", ") : r.qualifier)}</span>` : "",
+      k.startsWith("other_") ? `<span class="tag">Not used in the score</span>` : "",
     ].join(" ");
-    return `<tr><th scope="row">${esc(label)}<br><span class="fine mono">USGS ${esc(r.parameter_code)}</span></th><td class="num">${esc(fmtValue(k, r))}</td><td>${esc(fmtTime(r.time))}<br><span class="fine">${state.mode === "sample" ? "sample timestamp" : ago(h)}</span> ${tags}</td></tr>`;
+    return `<tr><th scope="row"><span class="what">${esc(label)}</span><span class="meaning">${esc(meaning(k, r.value, site))}</span></th><td class="num">${esc(fmtValue(k, r))}</td><td><span title="${esc(r.time)}">${esc(when)}</span><br>${tags}</td></tr>`;
   });
   const w = site.weather;
-  if (w?.rain_7d_mm != null) rows.push(`<tr><th scope="row">Rainfall, past 7 days<br><span class="fine">${esc(w.source)}</span></th><td class="num">${w.rain_7d_mm} mm (${(w.rain_7d_mm / 25.4).toFixed(2)} in)</td><td>${esc(fmtTime(w.retrieved))}</td></tr>`);
-  if (site.discharge_median_30d) rows.push(`<tr><th scope="row">Streamflow, 30-day median<br><span class="fine">computed from USGS daily means</span></th><td class="num">${Math.round(site.discharge_median_30d).toLocaleString()} ft³/s</td><td>—</td></tr>`);
-  return `<div class="table-scroll"><table class="readings"><caption class="sr-only">Latest readings with timestamps and approval status</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Value</th><th scope="col">When · status</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  if (w?.rain_7d_mm != null) rows.push(`<tr><th scope="row"><span class="what">Rain in the past week</span><span class="meaning">From weather models, not a rain gauge.</span></th><td class="num">${(w.rain_7d_mm / 25.4).toFixed(1)} in (${w.rain_7d_mm} mm)</td><td>${state.mode === "sample" ? "Practice reading" : ago(hoursAgo(w.retrieved))}</td></tr>`);
+  return `<table class="readings"><caption class="sr-only">Latest readings, what they mean, and when they were taken</caption><thead><tr><th scope="col">Reading</th><th scope="col">Value</th><th scope="col">Taken</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
-function indexCard(ix) {
+function scorePanel(ix) {
   if (!ix) {
-    return `<div class="panel card-pad"><h3 style="margin-top:0">No index for this station</h3><p>This station has no recent water-temperature reading (within ${MAX_READING_AGE_HOURS} h), so BloomWatch does not compute an index. Its other readings are shown for reference.</p></div>`;
+    return `<div class="panel"><h3>Not enough data to score</h3><p>This sensor hasn't sent a water temperature in the last ${MAX_READING_AGE_HOURS} hours, and we don't score a place without one. Its other readings are still listed here.</p></div>`;
   }
   const c = LEVEL_COLOR[ix.level.key];
   const factors = ix.factors.map((f) => `<div class="factor">
-      <div class="factor-top"><span>${esc(f.label)} <span class="fine">· weight ${f.weight}</span></span><b class="mono">${f.score == null ? "no data" : f.score.toFixed(2)}</b></div>
-      <div class="bar ${f.score == null ? "missing" : ""}" role="img" aria-label="${esc(f.label)}: ${f.score == null ? "no data" : Math.round(f.score * 100) + " percent"}">${f.score == null ? "" : `<span style="width:${Math.round(f.score * 100)}%"></span>`}</div>
+      <div class="factor-top"><span>${esc(f.label)}</span><b>${f.score == null ? "Not measured" : `${Math.round(f.score * f.weight)} of ${f.weight}`}</b></div>
+      <div class="bar ${f.score == null ? "missing" : ""}" role="img" aria-label="${esc(f.label)}: ${f.score == null ? "not measured" : `${Math.round(f.score * f.weight)} of ${f.weight} points`}">${f.score == null ? "" : `<span style="width:${Math.round(f.score * 100)}%"></span>`}</div>
     </div>`).join("");
-  return `<div class="panel card-pad">
-    <div class="gauge-wrap">
-      ${gauge(ix.score, c)}
-      <div class="gauge-score" aria-hidden="true">${ix.score}</div>
-      <span class="level-badge" style="background:${c}">${LEVEL_LETTER[ix.level.key]} · ${ix.level.label}</span>
-      <p class="sr-only">Bloom-Favorable Conditions Index ${ix.score} out of 100, level ${ix.level.label}, confidence ${ix.confidence}.</p>
-      <p style="margin:.6rem 0 0">${esc(ix.level.text)}</p>
-      <p class="conf">Confidence: <b>${ix.confidence}</b> <span class="fine">(${Math.round(ix.coverage * 100)}% of model weight had data)</span></p>
-    </div>
-    <h3>What's driving the score</h3>
+  return `<div class="panel">
+    <h3>Bloom risk</h3>
+    <div class="score-head"><span class="score-num">${ix.score}</span><span class="score-of">out of 100</span>
+      <span class="level-badge" style="background:${c}">${LEVEL_LETTER[ix.level.key]} ${ix.level.label}</span></div>
+    <div class="scale" aria-hidden="true"><i style="left:calc(${ix.score}% - 2px)"></i></div>
+    <div class="scale-labels" aria-hidden="true"><span>Low</span><span>Moderate</span><span>Elevated</span><span>High</span></div>
+    <p class="score-text">${esc(ix.level.text)}</p>
+    <p class="fine"><b>${SURE[ix.confidence]}.</b> This sensor measures ${Math.round(ix.coverage * 100)}% of what goes into the score.</p>
+    <h3>Where the points come from</h3>
     ${factors}
-    <p class="fine">This is a conditions index, not a bloom or toxin detection. <a href="#model">How it works</a></p>
+    <p class="fine">This is a risk score, not a test result. <a href="#model">See how it works</a>.</p>
   </div>`;
 }
 
 function renderSite(s) {
   $("#dash-title").textContent = s.name;
-  $("#dash-sub").innerHTML = `${state.mode === "sample" ? "<b>SAMPLE station — synthetic values.</b> " : ""}${state.mode === "sample" ? "Sample station" : "USGS station"} <span class="mono">${esc(s.id)}</span>${s.county ? ` · ${esc(s.county)}` : ""} · ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}${s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">View on USGS Water Data</a>` : ""}`;
-  const dash = $("#dash");
-  dash.innerHTML = `<div class="dash-grid">${indexCard(s.index)}
-    <div class="panel card-pad">
-      <h3 style="margin-top:0">Latest readings</h3>
+  const bits = [];
+  if (state.mode === "sample") bits.push("<b>Practice sensor with made-up readings.</b>");
+  else bits.push(`USGS sensor ${esc(s.id.replace("USGS-", ""))}${s.county ? ` in ${esc(s.county)}` : ""}.`);
+  if (s.url) bits.push(`<a href="${esc(s.url)}" target="_blank" rel="noopener">See this sensor on the USGS site</a>.`);
+  $("#dash-sub").innerHTML = bits.join(" ");
+  $("#dash").innerHTML = `<div class="dash-grid">${scorePanel(s.index)}
+    <div class="panel">
+      <h3>Latest readings</h3>
       ${readingsTable(s)}
-      <h3>Trends</h3>
+      <h3>The last two months</h3>
       <div class="charts" id="charts"></div>
     </div></div>`;
   const charts = $("#charts");
-  const src = state.mode === "sample" ? "SAMPLE data." : "Source: USGS daily means (provisional data may change).";
-  const t = s.trends?.water_temp?.map((r) => [r[0], r[1]]);
-  lineChart(charts, { title: "Water temperature, daily mean (60 days)", unit: "°C", points: t, refLine: { value: 25, label: "25 °C: cyanobacteria favored" }, source: src });
-  if (s.trends?.discharge?.length) lineChart(charts, { title: "Streamflow, daily mean (60 days)", unit: "ft³/s", points: s.trends.discharge.map((r) => [r[0], r[1]]), color: "#3fa7c9", source: src });
-  rainChart(charts, { title: "Daily rainfall: past 14 days + 3-day forecast", days: s.weather?.daily, source: state.mode === "sample" ? "SAMPLE data." : "Source: Open-Meteo (modelled, CC BY 4.0)." });
+  const src = state.mode === "sample" ? "Practice data." : "Daily averages from USGS. Recent values may still be corrected.";
+  const t = s.trends?.water_temp?.map((r) => [r[0], +cToF(r[1]).toFixed(1)]);
+  lineChart(charts, { title: "Water temperature", unit: "°F", points: t, refLine: { value: 77, label: "77 °F: blue-green algae thrive" }, source: src });
+  if (s.trends?.discharge?.length) lineChart(charts, { title: "How much water is flowing", unit: "ft³/s", points: s.trends.discharge.map((r) => [r[0], r[1]]), color: "#2b7a8c", source: src });
+  rainChart(charts, { title: "Rain: last 14 days and next 3", days: s.weather?.daily, source: state.mode === "sample" ? "Practice data." : "From Open-Meteo weather models." });
 }
 
 async function renderWaterbody(w) {
   $("#dash-title").textContent = w.name;
-  $("#dash-sub").innerHTML = `${esc(w.type)} · ${esc(w.basin)} basin · approximate center ${w.lat.toFixed(2)}, ${w.lon.toFixed(2)}`;
+  $("#dash-sub").textContent = `${w.type} in the ${w.basin} river basin. The map pin marks roughly the middle.`;
   const near = state.sites.map((s) => ({ s, d: haversineKm(w, s) })).filter((x) => x.d <= CONFIG.nearbyKm).sort((a, b) => a.d - b.d).slice(0, 8);
   $("#dash").innerHTML = `<div class="dash-grid">
-    <div class="panel card-pad">
-      <h3 style="margin-top:0">Nearest monitoring stations</h3>
-      <p class="notice">Water bodies are listed for orientation. BloomWatch only scores locations with an in-water temperature sensor, so check the stations below — they may be upstream, downstream or on a tributary.</p>
-      ${near.length ? `<ul class="nearby">${near.map(({ s, d }) => `<li><i class="dot lvl-${s.index?.level.key || "none"}" aria-hidden="true">${LEVEL_LETTER[s.index?.level.key || "none"]}</i> <button class="linkbtn" data-select="${esc(s.id)}">${esc(s.name)}</button> <span class="fine">· ${d.toFixed(0)} km · ${s.index ? `${s.index.level.label} (${s.index.score})` : "no index"}</span></li>`).join("")}</ul>` : `<p>No stations with bloom-relevant sensors within ${CONFIG.nearbyKm} km in this snapshot.</p>`}
-      <p class="fine">See official reports for this area on the <a href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">NC DEQ algal bloom dashboard</a>.</p>
+    <div class="panel">
+      <h3>Closest sensors</h3>
+      <p class="notice">We can only score places with a temperature sensor in the water. These are the nearest ones. Some may be upstream or on a creek that feeds in.</p>
+      ${near.length ? `<ul class="nearby">${near.map(({ s, d }) => `<li><i class="dot lvl-${s.index?.level.key || "none"}" aria-hidden="true">${LEVEL_LETTER[s.index?.level.key || "none"]}</i><button class="linkbtn" data-select="${esc(s.id)}">${esc(s.name)}</button><span class="fine">${kmToMi(d).toFixed(0)} miles away, ${s.index ? `${s.index.level.label.toLowerCase()} risk (${s.index.score})` : "not enough data"}</span></li>`).join("")}</ul>` : `<p>There aren't any sensors within ${Math.round(kmToMi(CONFIG.nearbyKm))} miles right now.</p>`}
+      <p class="fine">For official reports here, check the <a href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">NC DEQ algal bloom page</a>.</p>
     </div>
-    <div class="panel card-pad"><h3 style="margin-top:0">Local weather</h3><div id="wb-weather" class="charts"><p class="fine">Loading live weather from Open-Meteo…</p></div></div>
+    <div class="panel"><h3>Weather here</h3><div id="wb-weather"><p class="fine">Getting the latest weather…</p></div></div>
   </div>`;
   $("#dash").querySelectorAll("[data-select]").forEach((b) => b.addEventListener("click", () => select(b.dataset.select, true)));
   const box = $("#wb-weather");
   try {
-    const q = new URLSearchParams({ latitude: w.lat, longitude: w.lon, daily: "precipitation_sum,temperature_2m_max", past_days: 14, forecast_days: 3, timezone: "America/New_York", current: "temperature_2m,wind_speed_10m", wind_speed_unit: "mph" });
+    const q = new URLSearchParams({ latitude: w.lat, longitude: w.lon, daily: "precipitation_sum,temperature_2m_max", past_days: 14, forecast_days: 3, timezone: "America/New_York", current: "temperature_2m,wind_speed_10m", wind_speed_unit: "mph", temperature_unit: "fahrenheit" });
     const res = await fetch(`${CONFIG.openMeteoUrl}?${q}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const d = await res.json();
@@ -307,11 +339,12 @@ async function renderWaterbody(w) {
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
     const days = d.daily.time.map((t, i) => ({ date: t, rain_mm: d.daily.precipitation_sum[i], forecast: t > today }));
     const rain7 = days.filter((x) => !x.forecast).slice(-7).reduce((a, x) => a + (x.rain_mm || 0), 0);
-    box.innerHTML = `<div><p><b>Air temperature now:</b> ${d.current.temperature_2m} °C (${cToF(d.current.temperature_2m).toFixed(0)} °F) · <b>Wind:</b> ${d.current.wind_speed_10m} mph<br><b>Rain, past 7 days:</b> ${rain7.toFixed(1)} mm (${(rain7 / 25.4).toFixed(2)} in)</p>
-      <p class="fine">Live from Open-Meteo at ${esc(fmtTime(d.current.time + ":00"))} (modelled weather, CC BY 4.0). Air temperature is not water temperature. Calm, hot weather after a rainy week is a classic bloom setup.</p></div>`;
-    rainChart(box, { title: "Daily rainfall: past 14 days + 3-day forecast", days, source: "Source: Open-Meteo." });
+    box.innerHTML = `<p>It's <b>${Math.round(d.current.temperature_2m)} °F</b> with wind at <b>${Math.round(d.current.wind_speed_10m)} mph</b>. About <b>${(rain7 / 25.4).toFixed(1)} inches</b> of rain fell in the past week.</p>
+      <p class="fine">Hot, calm days after a rainy week are a classic setup for a bloom. Keep in mind air temperature isn't water temperature. Weather from Open-Meteo models, as of ${esc(fmtTime(d.current.time + ":00"))}.</p>`;
+    const wrap = document.createElement("div"); wrap.className = "charts"; wrap.style.gridTemplateColumns = "1fr"; box.appendChild(wrap);
+    rainChart(wrap, { title: "Rain: last 14 days and next 3", days, source: "From Open-Meteo weather models." });
   } catch (e) {
-    box.innerHTML = `<p class="notice">Live weather could not be loaded (${esc(e.message)}). No values are shown rather than guessing.</p>`;
+    box.innerHTML = `<p class="notice">The weather service didn't respond (${esc(e.message)}). Try again in a minute. We'd rather show nothing than guess.</p>`;
   }
 }
 

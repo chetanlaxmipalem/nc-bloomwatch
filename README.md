@@ -184,7 +184,7 @@ node --test tests/*.test.mjs
 - Risk levels never rely on color alone: each has a letter (L/M/E/H) and a word
 - Every chart has a text summary (`aria-label`) and a data table
 - A keyboard-accessible list mirrors the map
-- Respects `prefers-reduced-motion`, has responsive layouts down to 320 px, and uses the Atkinson Hyperlegible body font
+- Respects `prefers-reduced-motion`, has responsive layouts down to 320 px, and uses Public Sans, a highly readable public-domain font from the US government
 
 ## Credits
 - Data: U.S. Geological Survey; Open-Meteo.com (CC BY 4.0); US Census Bureau; © OpenStreetMap contributors.

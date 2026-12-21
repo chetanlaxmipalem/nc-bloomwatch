@@ -262,3 +262,15 @@ input[type="search"]:focus { border-color: var(--shallows); outline: none; box-s
 .site-footer { background: var(--deep); color: #c5d6da; padding: 2.5rem 0; }
 .site-footer a { color: #9fd3dc; }
 .site-footer .fine { color: #a9c0c5; }
+
+/* Research and uncertainty use the existing dashboard design language. */
+.uncertainty-note { margin: 1rem 0 1.4rem; }
+.uncertainty-note p { margin: .35rem 0 0; }
+.research-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.research-table-wrap { overflow-x: auto; }
+.research-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.research-table caption { text-align: left; color: var(--muted); margin-bottom: .8rem; }
+.research-table th, .research-table td { border-bottom: 1px solid var(--line); padding: .65rem .5rem; text-align: left; vertical-align: top; }
+.research-table td { text-align: center; }
+.research-sources { margin-top: 1.25rem; }
+@media (max-width: 800px) { .research-grid { grid-template-columns: 1fr; } }

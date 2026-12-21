@@ -8,8 +8,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const LEVEL_COLOR = { low: "#2f7d4f", moderate: "#9a7400", elevated: "#c4591a", high: "#b42318", none: "#66767b" };
 const LEVEL_LETTER = { low: "L", moderate: "M", elevated: "E", high: "H", none: "?" };
-// Plain-language names for the model's confidence levels
-const SURE = { High: "Fairly sure", Moderate: "Somewhat sure", Low: "Rough guess" };
 const fmtTime = (iso) => iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "unknown time";
 const hoursAgo = (iso, now = Date.now()) => (now - new Date(iso).getTime()) / 36e5;
 const ago = (h) => h < 1 ? "less than an hour ago" : h < 1.5 ? "1 hour ago" : h < 48 ? `${Math.round(h)} hours ago` : `${Math.round(h / 24)} days ago`;
@@ -127,7 +125,7 @@ function renderHero() {
   const lined = scored.filter((x) => ["high", "elevated"].includes(x.index.level.key)).length;
   const where = state.mode === "sample" ? "practice sensors" : "sensors in North Carolina waters";
   $("#hero-summary").innerHTML = scored.length
-    ? `Right now, <strong>${lined} of ${scored.length}</strong> ${where} show conditions that favor an algae bloom.`
+    ? `Right now, <strong>${lined} of ${scored.length}</strong> ${where} have elevated or high screening scores. Missing inputs can change these categories.`
     : "Right now, none of the sensors we checked have a recent water temperature, so we can't score them.";
   // Murkier water = the disk disappears sooner. Purely illustrative.
   const avg = scored.length ? scored.reduce((a, s) => a + s.index.score, 0) / scored.length : 30;
@@ -157,7 +155,7 @@ function renderSnapshotInfo() {
     <dt>Type</dt><dd>${state.mode === "live" ? "Live readings, downloaded automatically" : "Practice data (made up, for demonstration)"}</dd>
     <dt>Downloaded</dt><dd>${esc(fmtTime(s.generated_at))}</dd>
     <dt>Sensors</dt><dd>${s.sites.length}</dd>
-    <dt>Old readings</dt><dd>Anything older than ${MAX_READING_AGE_HOURS} hours is shown but left out of the score.</dd>
+    <dt>Old readings</dt><dd>Readings more than ${MAX_READING_AGE_HOURS} hours old, with invalid times, or dated in the future are left out of the score.</dd>
   </dl>
   <ul class="plain-list fine">${(s.notes || []).map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
   const errs = [...(s.errors || []), ...(state.liveErrors || [])];
@@ -188,7 +186,7 @@ function initMap(boundary) {
   for (const s of state.sites) {
     const lvl = s.index?.level.key || "none";
     const icon = L.divIcon({ className: "site-marker", html: `<i class="dot lvl-${lvl}">${LEVEL_LETTER[lvl]}</i>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-    const label = `${s.name}: ${s.index ? `${s.index.level.label} risk, score ${s.index.score}` : "not enough data"}`;
+    const label = `${s.name}: ${s.index ? `${s.index.level.label} screening category, score ${s.index.score}` : "not enough data"}`;
     const m = L.marker([s.lat, s.lon], { icon, title: label, alt: label, keyboard: false, riseOnHover: true, zIndexOffset: s.index ? s.index.score * 10 : 0 }).addTo(map);
     m.on("click", () => select(s.id, false));
   }
@@ -227,7 +225,7 @@ function renderResults() {
     const lvl = it.kind === "site" ? (it.index?.level.key || "none") : null;
     const icon = it.kind === "site" ? `<i class="dot lvl-${lvl}" aria-hidden="true">${LEVEL_LETTER[lvl]}</i>` : `<i class="diamond" aria-hidden="true" style="margin:5px"></i>`;
     const meta = it.kind === "site"
-      ? `${it.index ? `${it.index.level.label} risk, score ${it.index.score}` : "Not enough data to score"}${it.county ? `, ${esc(it.county)}` : ""}`
+      ? `${it.index ? `${it.index.level.label} screening category, score ${it.index.score}` : "Not enough data to score"}${it.county ? `, ${esc(it.county)}` : ""}`
       : `${esc(it.type)} in the ${esc(it.basin)} basin`;
     return `<li><button class="result" data-id="${esc(it.id)}" ${state.selected === it.id ? 'aria-current="true"' : ""}>${icon}<span class="r-name">${esc(it.name)}</span><span class="r-meta">${meta}</span></button></li>`;
   }).join("") || `<li style="padding:.8rem .3rem">Nothing matches that. Try a lake name, a river basin like "Neuse", or a county.</li>`;
@@ -259,7 +257,7 @@ function readingsTable(site) {
     const when = state.mode === "sample" ? "Practice reading" : `${ago(hoursAgo(r.time, state.now))}`;
     const tags = [
       /prov/i.test(r.approval_status || "") ? `<span class="tag tag-prov" title="USGS hasn't finished checking this value, so it could change.">Provisional</span>` : "",
-      !fresh ? `<span class="tag tag-old">Too old to use in the score</span>` : "",
+      !fresh ? `<span class="tag tag-old">Outside valid reading window</span>` : "",
       r.qualifier ? `<span class="tag">USGS note: ${esc(Array.isArray(r.qualifier) ? r.qualifier.join(", ") : r.qualifier)}</span>` : "",
       k.startsWith("other_") ? `<span class="tag">Not used in the score</span>` : "",
     ].join(" ");
@@ -280,16 +278,21 @@ function scorePanel(ix) {
       <div class="bar ${f.score == null ? "missing" : ""}" role="img" aria-label="${esc(f.label)}: ${f.score == null ? "not measured" : `${Math.round(f.score * f.weight)} of ${f.weight} points`}">${f.score == null ? "" : `<span style="width:${Math.round(f.score * 100)}%"></span>`}</div>
     </div>`).join("");
   return `<div class="panel">
-    <h3>Bloom risk</h3>
+    <h3>Bloom-favorable conditions</h3>
     <div class="score-head"><span class="score-num">${ix.score}</span><span class="score-of">out of 100</span>
       <span class="level-badge" style="background:${c}">${LEVEL_LETTER[ix.level.key]} ${ix.level.label}</span></div>
     <div class="scale" aria-hidden="true"><i style="left:calc(${ix.score}% - 2px)"></i></div>
     <div class="scale-labels" aria-hidden="true"><span>Low</span><span>Moderate</span><span>Elevated</span><span>High</span></div>
     <p class="score-text">${esc(ix.level.text)}</p>
-    <p class="fine"><b>${SURE[ix.confidence]}.</b> This sensor measures ${Math.round(ix.coverage * 100)}% of what goes into the score.</p>
+    <p class="fine"><b>Measurement coverage: ${Math.round(ix.coverage * 100)}%</b> of the model's factor weight is represented. This is not model accuracy.</p>
+    <div class="notice uncertainty-note">
+      <b>Missing-data sensitivity: ${ix.uncertainty.roundedLow}–${ix.uncertainty.roundedHigh} / 100</b>
+      <p>${ix.uncertainty.categoryUncertain ? "The screening category could change if unmeasured factors or algae signals were known." : "The calculated category does not change across these mathematical bounds."}</p>
+      <p class="fine">Not a probability, confidence interval, or water-safety assessment. Some represented factors may still rely on incomplete algae signals.</p>
+    </div>
     <h3>Where the points come from</h3>
     ${factors}
-    <p class="fine">This is a risk score, not a test result. <a href="#model">See how it works</a>.</p>
+    <p class="fine">This is an educational screening score, not a test result. <a href="#research">See our historical tests and their limitations</a>.</p>
   </div>`;
 }
 
@@ -323,7 +326,7 @@ async function renderWaterbody(w) {
     <div class="panel">
       <h3>Closest sensors</h3>
       <p class="notice">We can only score places with a temperature sensor in the water. These are the nearest ones. Some may be upstream or on a creek that feeds in.</p>
-      ${near.length ? `<ul class="nearby">${near.map(({ s, d }) => `<li><i class="dot lvl-${s.index?.level.key || "none"}" aria-hidden="true">${LEVEL_LETTER[s.index?.level.key || "none"]}</i><button class="linkbtn" data-select="${esc(s.id)}">${esc(s.name)}</button><span class="fine">${kmToMi(d).toFixed(0)} miles away, ${s.index ? `${s.index.level.label.toLowerCase()} risk (${s.index.score})` : "not enough data"}</span></li>`).join("")}</ul>` : `<p>There aren't any sensors within ${Math.round(kmToMi(CONFIG.nearbyKm))} miles right now.</p>`}
+      ${near.length ? `<ul class="nearby">${near.map(({ s, d }) => `<li><i class="dot lvl-${s.index?.level.key || "none"}" aria-hidden="true">${LEVEL_LETTER[s.index?.level.key || "none"]}</i><button class="linkbtn" data-select="${esc(s.id)}">${esc(s.name)}</button><span class="fine">${kmToMi(d).toFixed(0)} miles away, ${s.index ? `${s.index.level.label.toLowerCase()} screening score (${s.index.score})` : "not enough data"}</span></li>`).join("")}</ul>` : `<p>There aren't any sensors within ${Math.round(kmToMi(CONFIG.nearbyKm))} miles right now.</p>`}
       <p class="fine">For official reports here, check the <a href="https://www.deq.nc.gov/about/divisions/water-resources/water-sciences-section/algal-blooms" target="_blank" rel="noopener">NC DEQ algal bloom page</a>.</p>
     </div>
     <div class="panel"><h3>Weather here</h3><div id="wb-weather"><p class="fine">Getting the latest weather…</p></div></div>

@@ -7,9 +7,11 @@
  *
  * Each factor is scored 0–1 from a measured value, then weighted. Missing factors are
  * left out and the weights are re-normalized; the share of weight that was available
- * becomes the confidence level. Thresholds and rationale are documented in README.md
+ * becomes the measurement coverage (not predictive confidence). Thresholds and rationale are documented in README.md
  * and on the site's "How the model works" section — keep all three in sync.
  */
+
+import { missingnessBounds } from "./uncertainty.mjs";
 
 export const FACTORS = {
   temperature: {
@@ -44,7 +46,7 @@ const lerp = (x, x0, x1, y0, y1) => y0 + (clamp01((x - x0) / (x1 - x0)) * (y1 - 
 
 /** Piecewise temperature score: <15 °C → 0, 20 → 0.4, 25 → 0.8, ≥28 → 1 */
 export function scoreTemperature(c) {
-  if (c == null || Number.isNaN(c)) return null;
+  if (!Number.isFinite(c)) return null;
   if (c < 15) return 0;
   if (c < 20) return lerp(c, 15, 20, 0, 0.4);
   if (c < 25) return lerp(c, 20, 25, 0.4, 0.8);
@@ -59,35 +61,35 @@ export function scoreTemperature(c) {
  */
 export function scoreAlgae({ chlorophyll, doPct, ph }) {
   const parts = [];
-  if (chlorophyll != null) parts.push(clamp01(chlorophyll / 40));
-  if (doPct != null) parts.push(lerp(doPct, 100, 140, 0, 1));
-  if (ph != null) parts.push(lerp(ph, 8, 9, 0, 1));
+  if (Number.isFinite(chlorophyll) && chlorophyll >= 0) parts.push(clamp01(chlorophyll / 40));
+  if (Number.isFinite(doPct) && doPct >= 0) parts.push(lerp(doPct, 100, 140, 0, 1));
+  if (Number.isFinite(ph) && ph >= 0 && ph <= 14) parts.push(lerp(ph, 8, 9, 0, 1));
   return parts.length ? Math.max(...parts) : null;
 }
 
 /** Nitrate+nitrite as N (mg/L): 0 → 0, ≥1.5 → 1 */
 export function scoreNutrients(no3) {
-  return no3 == null ? null : clamp01(no3 / 1.5);
+  return !Number.isFinite(no3) || no3 < 0 ? null : clamp01(no3 / 1.5);
 }
 
 /** 7-day rainfall (mm): 0 → 0, ≥40 mm → 1 */
 export function scoreRainfall(mm) {
-  return mm == null ? null : clamp01(mm / 40);
+  return !Number.isFinite(mm) || mm < 0 ? null : clamp01(mm / 40);
 }
 
 /** Discharge relative to its 30-day median: ≥2× → 0, 1× → 0.5, ≤0.5× → 1 */
 export function scoreFlow(q, median) {
-  if (q == null || !median) return null;
+  if (!Number.isFinite(q) || q < 0 || !Number.isFinite(median) || median <= 0) return null;
   const r = q / median;
   if (r >= 1) return lerp(r, 1, 2, 0.5, 0);
   return lerp(r, 0.5, 1, 1, 0.5);
 }
 
 export const LEVELS = [
-  { min: 75, key: "high", label: "High", text: "Conditions strongly favor a bloom. Be careful around this water." },
+  { min: 75, key: "high", label: "High", text: "Measured conditions favor algal growth under this index. This does not confirm a bloom or its toxicity." },
   { min: 55, key: "elevated", label: "Elevated", text: "Several things that help algae grow are lining up." },
   { min: 30, key: "moderate", label: "Moderate", text: "A few things that help algae grow are present." },
-  { min: 0, key: "low", label: "Low", text: "Conditions aren't favoring algae right now. That doesn't guarantee the water is safe." },
+  { min: 0, key: "low", label: "Low", text: "The measured inputs give a low screening score. Blooms may still be present; this does not establish safe water." },
 ];
 
 export const levelFor = (score) => LEVELS.find((l) => score >= l.min);
@@ -95,8 +97,11 @@ export const levelFor = (score) => LEVELS.find((l) => score >= l.min);
 /** Readings older than this are treated as missing (sensor likely offline or seasonal). */
 export const MAX_READING_AGE_HOURS = 72;
 
-export const isFresh = (reading, now) =>
-  !!reading?.time && (now - new Date(reading.time).getTime()) / 36e5 <= MAX_READING_AGE_HOURS;
+export const isFresh = (reading, now) => {
+  if (!reading?.time) return false;
+  const ageHours = (now - new Date(reading.time).getTime()) / 36e5;
+  return Number.isFinite(ageHours) && ageHours >= 0 && ageHours <= MAX_READING_AGE_HOURS;
+};
 
 /**
  * Pull model inputs out of a site record from latest.json / sample-snapshot.json.
@@ -143,5 +148,13 @@ export function computeIndex(inp) {
   const score = Math.round((total / wSum) * 100);
   const coverage = wSum / totalWeight;
   const confidence = coverage >= 0.75 ? "High" : coverage >= 0.45 ? "Moderate" : "Low";
-  return { score, level: levelFor(score), confidence, coverage, factors };
+  // Keep legacy confidence field for compatibility; the UI describes coverage only.
+  const result = { score, level: levelFor(score), confidence, coverage, factors };
+  // Pass only valid proxy values to bounds; invalid values are equivalent to missing.
+  const validProxies = {
+    chlorophyll: Number.isFinite(inp.chlorophyll) && inp.chlorophyll >= 0 ? inp.chlorophyll : null,
+    doPct: Number.isFinite(inp.doPct) && inp.doPct >= 0 ? inp.doPct : null,
+    ph: Number.isFinite(inp.ph) && inp.ph >= 0 && inp.ph <= 14 ? inp.ph : null,
+  };
+  return { ...result, uncertainty: missingnessBounds(result, validProxies) };
 }

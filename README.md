@@ -88,6 +88,10 @@ Index = 100 × Σ(weight × score) ÷ Σ(weights of factors with data)
 
 ---
 
+## Envirothon teaching module
+
+The [Aquatic Ecology Field Lesson](envirothon/) is a beginner-friendly 45-minute supplemental team activity covering nutrient enrichment, water chemistry, watershed impacts, live station interpretation and historical model limitations. It includes a printable comparison worksheet, ten original practice questions and a facilitator guide. It does not replace official NC Envirothon study materials.
+
 ## Exploratory historical research
 
 - [Routine lab chlorophyll-a proxy pilot](research/README.md): 73 sample records, 51 quality-screened station-days, 46 complete cases. On nine chronological holdout cases, the existing rule flagged 2/7 high-biomass samples, with 2/2 lower-biomass samples not flagged. A learned model did not improve the holdout result. These are biomass-proxy results, NOT harmful-bloom prediction accuracy.

@@ -55,3 +55,40 @@ test("sample snapshot is clearly labelled and scores", () => {
     assert.ok(computeIndex(inputsFromSite(s, now)), `${s.id} should score`);
   }
 });
+
+test("future and invalid timestamps cannot be treated as fresh", () => {
+  const now = Date.parse("2026-07-20T18:00:00Z");
+  const s = (time) => ({ readings: { water_temp: { value: 30, time } } });
+  assert.equal(inputsFromSite(s("2026-07-20T18:00:01Z"), now).waterTemp, null);
+  assert.equal(inputsFromSite(s("not-a-date"), now).waterTemp, null);
+  assert.equal(inputsFromSite(s("2026-07-20T18:00:00Z"), now).waterTemp,30);
+});
+
+test("computeIndex carries missingness bounds without changing original weights", () => {
+  const r = computeIndex({waterTemp: 28});
+  assert.equal(r.score,100);
+  assert.equal(r.coverage,.30);
+  assert.equal(r.uncertainty.roundedLow,30);
+  assert.equal(r.uncertainty.roundedHigh,100);
+  assert.equal(r.uncertainty.categoryUncertain,true);
+});
+
+test("invalid and negative factor inputs remain missing", () => {
+  assert.equal(computeIndex({waterTemp: Infinity}),null);
+  const r=computeIndex({waterTemp: 25, ph: 15, chlorophyll: -3, doPct: Infinity, nitrate: -1, rain7: -10, discharge: -2, dischargeMedian: 2});
+  assert.equal(r.coverage,.30);
+  assert.equal(r.factors.filter(f => f.score == null).length,4);
+});
+
+test("complete valid measurement set collapses missingness bounds", () => {
+  const r=computeIndex({waterTemp: 25,ph:8.2,chlorophyll:20,doPct:110,nitrate:.4,rain7:20,discharge:100,dischargeMedian:100});
+  assert.equal(r.coverage,1);
+  assert.equal(r.uncertainty.roundedLow,r.score);
+  assert.equal(r.uncertainty.roundedHigh,r.score);
+});
+
+test("negative discharge is not assumed to reflect slow water", () => {
+  assert.equal(scoreFlow(-10,100),null);
+  assert.equal(scoreFlow(5,-2),null);
+  assert.equal(scoreFlow(0,100),1);
+});

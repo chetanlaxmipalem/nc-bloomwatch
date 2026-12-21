@@ -14,9 +14,9 @@ BloomWatch pulls recent water-quality sensor data from USGS monitoring stations 
 |---|---|
 | 🗺️ **Interactive NC map** | Locked to North Carolina, with areas outside the state dimmed. USGS stations are shown as lettered circles (L/M/E/H) and 28 major lakes, rivers and sounds as diamonds. |
 | 🔎 **Search & filter** | Search by lake, river, basin, county or station ID. Filter by level. Works by keyboard and screen reader. |
-| 📊 **Dashboard** | Index gauge, a confidence level, a breakdown of each factor, and the latest readings with **timestamp, USGS approval status and qualifiers**. Charts show 60-day water temperature and streamflow, plus 14 days of rain and a 3-day forecast. Every chart has a data table. |
+| 📊 **Dashboard** | Index gauge, measurement coverage and missing-data sensitivity, a breakdown of each factor, and the latest readings with **timestamp, USGS approval status and qualifiers**. Charts show 60-day water temperature and streamflow, plus 14 days of rain and a 3-day forecast. Every chart has a data table. |
 | 🔬 **How blooms form** | Four illustrated steps, safety guidance (especially for dogs), and links to report a bloom to NC DEQ. |
-| 🧮 **Model explainer** | The full formula, weights, thresholds, confidence rules and limitations. |
+| 🧮 **Model explainer** | The full formula, weights, thresholds, coverage rules and limitations. |
 | 🌱 **Take action** | Practical, NC-specific ways to reduce nutrient runoff. |
 | 🎮 **Runoff Rescue** | Eight everyday decisions (fertilizer, pet waste, watering, buffers, leaves, downspouts, car washing, septic). Each choice gives instant feedback, a score, a progress bar and a lake that visibly clears or turns green. |
 | 🧾 **Transparency panel** | Shows the snapshot's mode (LIVE or SAMPLE), when it was generated, notes, and any fetch errors. |
@@ -74,19 +74,28 @@ Index = 100 × Σ(weight × score) ÷ Σ(weights of factors with data)
 ```
 
 - **Levels:** 0–29 Low · 30–54 Moderate · 55–74 Elevated · 75–100 High
-- **Confidence** is the share of total weight that had data: ≥75 % High, ≥45 % Moderate, otherwise Low.
+- **Measurement coverage** is the share of factor weight represented. The displayed mathematical sensitivity range varies missing factors and missing algae proxies from their feasible model minima to maxima; it is not a probability or accuracy metric.
 - **No index** is computed without a water-temperature reading from the last 72 hours.
 - Readings older than 72 h are shown but greyed out and excluded from the index.
 
 ### Limitations (please read)
-- The thresholds come from published bloom science and NC standards, but **the index has not been validated against NC bloom records**. Treat it as an educational screening tool.
+- The thresholds come from published bloom science and NC standards, but **the index has not been validated for predicting confirmed harmful blooms**. Treat it as an educational screening tool.
 - **Phosphorus**, often the key nutrient in freshwater, isn't measured by continuous sensors.
 - Fluorescence-based chlorophyll is an **estimate**, not a lab chlorophyll-a result.
-- Only a few NC stations measure more than temperature and flow, so many scores have **Low** confidence.
+- Only a few NC stations measure more than temperature and flow, so many scores have limited measurement coverage.
 - A sensor measures one spot, while blooms are patchy and move with the wind. Blooms can also form in cool water.
 - The Runoff Rescue lake meter is a teaching device, not a model.
 
 ---
+
+## Exploratory historical research
+
+- [Routine lab chlorophyll-a proxy pilot](research/README.md): 73 sample records, 51 quality-screened station-days, 46 complete cases. On nine chronological holdout cases, the existing rule flagged 2/7 high-biomass samples, with 2/2 lower-biomass samples not flagged. A learned model did not improve the holdout result. These are biomass-proxy results, NOT harmful-bloom prediction accuracy.
+- [Missed-observation review](research/holdout_review.html): all nine complete held-out records, visual score comparison and five missed high-biomass cases.
+- [Prior historical positive-report pilot](research/positive-report-pilot.md): strict and exploratory location-sign correction analyses.
+- [Missing-data sensitivity audit](research/missing-data-audit.md): mathematical bounds and ambiguity. The dashboard now shows these bounds for scored sensors.
+
+Research scripts, frozen inputs, source attributions, and generated outputs are included in the research directory. AI-assisted work for student/mentor review; no new scoring weights selected.
 
 ## Project structure
 

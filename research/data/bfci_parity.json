@@ -1,0 +1,563 @@
+[
+  {
+    "station": "0208458892",
+    "date": "2013-02-06",
+    "inputs": {
+      "waterTemp": 6.8,
+      "ph": 7.8,
+      "rain7": 7.0
+    },
+    "expected_score": 4,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2013-02-06",
+    "inputs": {
+      "waterTemp": 7.2,
+      "ph": 7.6,
+      "rain7": 7.0
+    },
+    "expected_score": 4,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2013-04-16",
+    "inputs": {
+      "waterTemp": 20.2,
+      "ph": 8.1,
+      "rain7": 2.5
+    },
+    "expected_score": 23,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2013-04-16",
+    "inputs": {
+      "waterTemp": 19.8,
+      "ph": 7.9,
+      "rain7": 2.5
+    },
+    "expected_score": 18,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2013-06-05",
+    "inputs": {
+      "waterTemp": 25.2,
+      "ph": 8.0,
+      "rain7": 15.2
+    },
+    "expected_score": 43,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2013-06-05",
+    "inputs": {
+      "waterTemp": 24.9,
+      "ph": 8.2,
+      "rain7": 15.2
+    },
+    "expected_score": 49,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2013-07-30",
+    "inputs": {
+      "waterTemp": 28.0,
+      "ph": 8.5,
+      "rain7": 34.4
+    },
+    "expected_score": 79,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2013-07-30",
+    "inputs": {
+      "waterTemp": 27.7,
+      "ph": 9.6,
+      "rain7": 34.4
+    },
+    "expected_score": 96,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2013-10-31",
+    "inputs": {
+      "waterTemp": 16.5,
+      "ph": 8.8,
+      "rain7": 0.0
+    },
+    "expected_score": 34,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2013-10-31",
+    "inputs": {
+      "waterTemp": 16.5,
+      "ph": 8.7,
+      "rain7": 0.0
+    },
+    "expected_score": 30,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2013-12-04",
+    "inputs": {
+      "waterTemp": 8.7,
+      "ph": 8.3,
+      "rain7": 29.8
+    },
+    "expected_score": 27,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2013-12-04",
+    "inputs": {
+      "waterTemp": 9.1,
+      "ph": 7.7,
+      "rain7": 29.8
+    },
+    "expected_score": 16,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2014-02-07",
+    "inputs": {
+      "waterTemp": 7.1,
+      "ph": 7.8,
+      "rain7": 10.0
+    },
+    "expected_score": 5,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2014-02-07",
+    "inputs": {
+      "waterTemp": 7.3,
+      "ph": 7.9,
+      "rain7": 10.0
+    },
+    "expected_score": 5,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2014-04-28",
+    "inputs": {
+      "waterTemp": 19.4,
+      "ph": 7.8,
+      "rain7": 8.6
+    },
+    "expected_score": 20,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2014-04-28",
+    "inputs": {
+      "waterTemp": 19.3,
+      "ph": 8.0,
+      "rain7": 8.6
+    },
+    "expected_score": 19,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2014-05-19",
+    "inputs": {
+      "waterTemp": 22.0,
+      "ph": 7.7,
+      "rain7": 42.4
+    },
+    "expected_score": 45,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2014-05-19",
+    "inputs": {
+      "waterTemp": 21.5,
+      "ph": 7.0,
+      "rain7": 42.4
+    },
+    "expected_score": 44,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2014-06-18",
+    "inputs": {
+      "waterTemp": 28.5,
+      "ph": 8.5,
+      "rain7": 21.0
+    },
+    "expected_score": 72,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2014-06-18",
+    "inputs": {
+      "waterTemp": 28.1,
+      "ph": 7.8,
+      "rain7": 21.0
+    },
+    "expected_score": 54,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2014-07-22",
+    "inputs": {
+      "waterTemp": 26.8,
+      "ph": 9.3,
+      "rain7": 69.4
+    },
+    "expected_score": 97,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2014-07-22",
+    "inputs": {
+      "waterTemp": 26.7,
+      "ph": 9.0,
+      "rain7": 69.4
+    },
+    "expected_score": 96,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2014-08-06",
+    "inputs": {
+      "waterTemp": 25.2,
+      "ph": 9.0,
+      "rain7": 130.4
+    },
+    "expected_score": 92,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2014-08-06",
+    "inputs": {
+      "waterTemp": 25.2,
+      "ph": null,
+      "rain7": 130.4
+    },
+    "expected_score": 88,
+    "coverage": 0.45
+  },
+  {
+    "station": "0208458892",
+    "date": "2014-09-04",
+    "inputs": {
+      "waterTemp": 29.7,
+      "ph": 9.2,
+      "rain7": 10.6
+    },
+    "expected_score": 84,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2014-09-04",
+    "inputs": {
+      "waterTemp": 29.3,
+      "ph": 7.9,
+      "rain7": 10.6
+    },
+    "expected_score": 49,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2014-10-22",
+    "inputs": {
+      "waterTemp": 19.3,
+      "ph": 8.7,
+      "rain7": 17.7
+    },
+    "expected_score": 49,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2015-04-09",
+    "inputs": {
+      "waterTemp": null,
+      "ph": null,
+      "rain7": 6.6
+    },
+    "expected_score": null,
+    "coverage": null
+  },
+  {
+    "station": "0208458893",
+    "date": "2015-04-09",
+    "inputs": {
+      "waterTemp": null,
+      "ph": null,
+      "rain7": 6.6
+    },
+    "expected_score": null,
+    "coverage": null
+  },
+  {
+    "station": "0208458892",
+    "date": "2015-05-28",
+    "inputs": {
+      "waterTemp": 25.3,
+      "ph": 7.8,
+      "rain7": 5.7
+    },
+    "expected_score": 38,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2015-05-28",
+    "inputs": {
+      "waterTemp": 25.1,
+      "ph": 7.9,
+      "rain7": 5.7
+    },
+    "expected_score": 38,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2015-06-17",
+    "inputs": {
+      "waterTemp": 30.8,
+      "ph": 8.3,
+      "rain7": 12.3
+    },
+    "expected_score": 60,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2015-07-22",
+    "inputs": {
+      "waterTemp": 30.7,
+      "ph": null,
+      "rain7": 14.3
+    },
+    "expected_score": 79,
+    "coverage": 0.45
+  },
+  {
+    "station": "0208458893",
+    "date": "2015-07-22",
+    "inputs": {
+      "waterTemp": 30.6,
+      "ph": 8.8,
+      "rain7": 14.3
+    },
+    "expected_score": 79,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2015-08-13",
+    "inputs": {
+      "waterTemp": 27.2,
+      "ph": 9.0,
+      "rain7": 55.9
+    },
+    "expected_score": 98,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2015-08-13",
+    "inputs": {
+      "waterTemp": 26.5,
+      "ph": 9.0,
+      "rain7": 55.9
+    },
+    "expected_score": 96,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2015-09-10",
+    "inputs": {
+      "waterTemp": 28.0,
+      "ph": 8.6,
+      "rain7": 28.4
+    },
+    "expected_score": 80,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2015-09-10",
+    "inputs": {
+      "waterTemp": 27.4,
+      "ph": 9.2,
+      "rain7": 28.4
+    },
+    "expected_score": 92,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2015-10-22",
+    "inputs": {
+      "waterTemp": 15.3,
+      "ph": 8.0,
+      "rain7": 0.0
+    },
+    "expected_score": 1,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2015-10-22",
+    "inputs": {
+      "waterTemp": 15.3,
+      "ph": null,
+      "rain7": 0.0
+    },
+    "expected_score": 2,
+    "coverage": 0.45
+  },
+  {
+    "station": "0208458892",
+    "date": "2015-11-10",
+    "inputs": {
+      "waterTemp": 17.9,
+      "ph": 7.7,
+      "rain7": 103.7
+    },
+    "expected_score": 31,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2015-11-10",
+    "inputs": {
+      "waterTemp": 17.5,
+      "ph": 7.7,
+      "rain7": 103.7
+    },
+    "expected_score": 30,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2016-01-21",
+    "inputs": {
+      "waterTemp": 2.3,
+      "ph": 7.5,
+      "rain7": 38.7
+    },
+    "expected_score": 21,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2016-01-21",
+    "inputs": {
+      "waterTemp": 2.2,
+      "ph": 7.5,
+      "rain7": 38.7
+    },
+    "expected_score": 21,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2016-02-27",
+    "inputs": {
+      "waterTemp": 11.2,
+      "ph": 7.7,
+      "rain7": 21.7
+    },
+    "expected_score": 12,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2016-04-13",
+    "inputs": {
+      "waterTemp": 15.2,
+      "ph": 7.3,
+      "rain7": 22.6
+    },
+    "expected_score": 13,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2016-05-24",
+    "inputs": {
+      "waterTemp": 19.9,
+      "ph": 7.4,
+      "rain7": 104.5
+    },
+    "expected_score": 38,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2016-10-19",
+    "inputs": {
+      "waterTemp": 21.6,
+      "ph": 9.0,
+      "rain7": 0.0
+    },
+    "expected_score": 58,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2016-10-19",
+    "inputs": {
+      "waterTemp": 21.8,
+      "ph": 9.2,
+      "rain7": 0.0
+    },
+    "expected_score": 59,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458892",
+    "date": "2017-11-29",
+    "inputs": {
+      "waterTemp": 11.7,
+      "ph": 7.4,
+      "rain7": 22.7
+    },
+    "expected_score": 12,
+    "coverage": 0.7
+  },
+  {
+    "station": "0208458893",
+    "date": "2017-11-29",
+    "inputs": {
+      "waterTemp": 12.1,
+      "ph": 7.3,
+      "rain7": 21.4
+    },
+    "expected_score": 11,
+    "coverage": 0.7
+  }
+]

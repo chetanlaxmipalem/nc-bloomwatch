@@ -1,0 +1,229 @@
+{
+  "counts": {
+    "all_results": 818,
+    "raw_chlorophyll_rows": 73,
+    "excluded_rows": 0,
+    "retained_rows": 73,
+    "station_days": 56,
+    "ambiguous_label_days": 0,
+    "scored_bfci": 54,
+    "complete_case": 51,
+    "target_high": 42,
+    "target_lower": 14,
+    "development_n": 37,
+    "holdout_n": 14,
+    "development_high": 28,
+    "holdout_high": 11
+  },
+  "candidate_parameters": {
+    "features": [
+      "water_temp_c",
+      "ph",
+      "rain7_mm"
+    ],
+    "mean": [
+      21.416216216216213,
+      8.291891891891892,
+      28.754054054054055
+    ],
+    "scale": [
+      7.370302480628136,
+      0.5947419964713195,
+      31.1557343174887
+    ],
+    "coefficients": [
+      0.5620682899526629,
+      -0.06651603593622078,
+      1.3081693250865425
+    ],
+    "intercept": 0.4594545557006171,
+    "threshold": 0.5,
+    "training_n": 37
+  },
+  "development": {
+    "BFCI": {
+      "n": 37,
+      "tp": 12,
+      "tn": 8,
+      "fp": 1,
+      "fn": 16,
+      "sensitivity": 0.42857142857142855,
+      "specificity": 0.8888888888888888,
+      "accuracy": 0.5405405405405406,
+      "balanced_accuracy": 0.6587301587301587,
+      "auc": 0.75
+    },
+    "Temperature": {
+      "n": 37,
+      "tp": 16,
+      "tn": 7,
+      "fp": 2,
+      "fn": 12,
+      "sensitivity": 0.5714285714285714,
+      "specificity": 0.7777777777777778,
+      "accuracy": 0.6216216216216216,
+      "balanced_accuracy": 0.6746031746031746,
+      "auc": 0.7341269841269841
+    },
+    "pH": {
+      "n": 37,
+      "tp": 13,
+      "tn": 7,
+      "fp": 2,
+      "fn": 15,
+      "sensitivity": 0.4642857142857143,
+      "specificity": 0.7777777777777778,
+      "accuracy": 0.5405405405405406,
+      "balanced_accuracy": 0.621031746031746,
+      "auc": 0.5634920634920635
+    },
+    "Always-development-majority": {
+      "n": 37,
+      "tp": 28,
+      "tn": 0,
+      "fp": 9,
+      "fn": 0,
+      "sensitivity": 1.0,
+      "specificity": 0.0,
+      "accuracy": 0.7567567567567568,
+      "balanced_accuracy": 0.5,
+      "auc": 0.5
+    },
+    "Candidate-logistic": {
+      "n": 37,
+      "tp": 19,
+      "tn": 7,
+      "fp": 2,
+      "fn": 9,
+      "sensitivity": 0.6785714285714286,
+      "specificity": 0.7777777777777778,
+      "accuracy": 0.7027027027027027,
+      "balanced_accuracy": 0.7281746031746033,
+      "auc": 0.8333333333333334
+    }
+  },
+  "holdout": {
+    "BFCI": {
+      "n": 14,
+      "tp": 3,
+      "tn": 3,
+      "fp": 0,
+      "fn": 8,
+      "sensitivity": 0.2727272727272727,
+      "specificity": 1.0,
+      "accuracy": 0.42857142857142855,
+      "balanced_accuracy": 0.6363636363636364,
+      "auc": 0.9696969696969697
+    },
+    "Temperature": {
+      "n": 14,
+      "tp": 1,
+      "tn": 3,
+      "fp": 0,
+      "fn": 10,
+      "sensitivity": 0.09090909090909091,
+      "specificity": 1.0,
+      "accuracy": 0.2857142857142857,
+      "balanced_accuracy": 0.5454545454545454,
+      "auc": 0.7575757575757576
+    },
+    "pH": {
+      "n": 14,
+      "tp": 3,
+      "tn": 3,
+      "fp": 0,
+      "fn": 8,
+      "sensitivity": 0.2727272727272727,
+      "specificity": 1.0,
+      "accuracy": 0.42857142857142855,
+      "balanced_accuracy": 0.6363636363636364,
+      "auc": 0.8181818181818182
+    },
+    "Always-development-majority": {
+      "n": 14,
+      "tp": 11,
+      "tn": 0,
+      "fp": 3,
+      "fn": 0,
+      "sensitivity": 1.0,
+      "specificity": 0.0,
+      "accuracy": 0.7857142857142857,
+      "balanced_accuracy": 0.5,
+      "auc": 0.5
+    },
+    "Candidate-logistic": {
+      "n": 14,
+      "tp": 3,
+      "tn": 3,
+      "fp": 0,
+      "fn": 8,
+      "sensitivity": 0.2727272727272727,
+      "specificity": 1.0,
+      "accuracy": 0.42857142857142855,
+      "balanced_accuracy": 0.6363636363636364,
+      "auc": 0.6363636363636364
+    }
+  },
+  "all_complete": {
+    "BFCI": {
+      "n": 51,
+      "tp": 15,
+      "tn": 11,
+      "fp": 1,
+      "fn": 24,
+      "sensitivity": 0.38461538461538464,
+      "specificity": 0.9166666666666666,
+      "accuracy": 0.5098039215686274,
+      "balanced_accuracy": 0.6506410256410257,
+      "auc": 0.7670940170940171
+    },
+    "Temperature": {
+      "n": 51,
+      "tp": 17,
+      "tn": 10,
+      "fp": 2,
+      "fn": 22,
+      "sensitivity": 0.4358974358974359,
+      "specificity": 0.8333333333333334,
+      "accuracy": 0.5294117647058824,
+      "balanced_accuracy": 0.6346153846153846,
+      "auc": 0.7147435897435898
+    },
+    "pH": {
+      "n": 51,
+      "tp": 16,
+      "tn": 10,
+      "fp": 2,
+      "fn": 23,
+      "sensitivity": 0.41025641025641024,
+      "specificity": 0.8333333333333334,
+      "accuracy": 0.5098039215686274,
+      "balanced_accuracy": 0.6217948717948718,
+      "auc": 0.592948717948718
+    },
+    "Always-development-majority": {
+      "n": 51,
+      "tp": 39,
+      "tn": 0,
+      "fp": 12,
+      "fn": 0,
+      "sensitivity": 1.0,
+      "specificity": 0.0,
+      "accuracy": 0.7647058823529411,
+      "balanced_accuracy": 0.5,
+      "auc": 0.5
+    },
+    "Candidate-logistic": {
+      "n": 51,
+      "tp": 22,
+      "tn": 10,
+      "fp": 2,
+      "fn": 17,
+      "sensitivity": 0.5641025641025641,
+      "specificity": 0.8333333333333334,
+      "accuracy": 0.6274509803921569,
+      "balanced_accuracy": 0.6987179487179487,
+      "auc": 0.7905982905982906
+    }
+  }
+}

@@ -28,9 +28,10 @@
           <li><a href="#explore">Map</a></li>
           <li><a href="#learn">How blooms start</a></li>
           <li><a href="#model">How we score</a></li>
+          <li><a href="#research">Research</a></li>
           <li><a href="#act">What you can do</a></li>
           <li><a href="#game">Game</a></li>
-          <li><a href="#data">Where the data comes from</a></li>
+          <li><a href="#data">Data &amp; sources</a></li>
         </ul>
       </nav>
     </div>
@@ -79,13 +80,13 @@
       <div class="wrap">
         <div class="section-head">
           <h2>Find a place you care about</h2>
-          <p>Each circle is a USGS sensor in the water, marked with its bloom risk. The diamonds are well-known lakes, rivers and sounds. Pick one to see the weather there and the closest sensors.</p>
+          <p>Each circle is a USGS sensor in the water, marked with its screening category. The diamonds are well-known lakes, rivers and sounds. Pick one to see the weather there and the closest sensors.</p>
         </div>
         <div class="explore-grid">
           <div class="search-panel">
             <label for="search" class="label">Search by lake, river, county or station</label>
             <input id="search" type="search" placeholder="Try Jordan Lake, Neuse or Wake" autocomplete="off" aria-controls="results">
-            <div class="filter-row" role="group" aria-label="Show only one risk level">
+            <div class="filter-row" role="group" aria-label="Show only one screening category">
               <button class="chip is-on" data-level="all" aria-pressed="true">Everything</button>
               <button class="chip" data-level="high" aria-pressed="false">High</button>
               <button class="chip" data-level="elevated" aria-pressed="false">Elevated</button>
@@ -166,7 +167,7 @@
     <section id="model" class="band band-deep">
       <div class="wrap">
         <div class="section-head">
-          <h2>How we come up with the risk score</h2>
+          <h2>How we calculate the conditions score</h2>
           <p>The score runs from 0 to 100 and answers one question: <em>based on the latest readings, how good are conditions for algae to take off?</em> It can't tell you a bloom is happening or whether the water is toxic. Only a lab test of a water sample can.</p>
         </div>
         <div class="model-grid">
@@ -184,21 +185,67 @@
           <div>
             <h3>What the score means</h3>
             <ul class="levels">
-              <li><i class="dot lvl-low">L</i><span><b>Low, 0 to 29.</b> Conditions aren't favoring algae right now.</span></li>
+              <li><i class="dot lvl-low">L</i><span><b>Low, 0 to 29.</b> Measured inputs give a low score; a bloom may still be present.</span></li>
               <li><i class="dot lvl-moderate">M</i><span><b>Moderate, 30 to 54.</b> Some things are lining up.</span></li>
               <li><i class="dot lvl-elevated">E</i><span><b>Elevated, 55 to 74.</b> Several things are lining up.</span></li>
               <li><i class="dot lvl-high">H</i><span><b>High, 75 to 100.</b> Conditions strongly favor a bloom.</span></li>
             </ul>
-            <h3>How sure are we?</h3>
-            <p>Most sensors only measure a few of the five things. When a sensor covers at least three-quarters of the points, we call the score <b>fairly sure</b>. Under half, it's <b>a rough guess</b>. With no water temperature, we don't score it at all.</p>
+            <h3>What data is missing?</h3>
+            <p>Measurement coverage is the share of the model's weights represented by available inputs. It is not the chance that the score is correct. With no recent water temperature, we don't score the sensor at all.</p>
+            <p>A mathematical sensitivity range treats the missing inputs as unknown rather than zero. Even when a factor is represented, some algae signals may be missing. This range is not a prediction interval or a safety assessment.</p>
             <h3>What this score can't do</h3>
             <ul class="plain-list">
-              <li>We built it from published research and NC's water rules, but haven't tested it against real NC bloom records yet.</li>
+              <li>Preliminary retrospective tests at Lake Mattamuskeet highlight missed high-biomass observations. The score is not yet validated as a harmful-bloom predictor. <a href="#research">Read the pilot results</a>.</li>
               <li>Phosphorus matters a lot in lakes, but sensors can't measure it continuously, so it's missing.</li>
               <li>Most recent USGS data are provisional, which means they can still be corrected.</li>
               <li>A sensor sees one spot. Blooms are patchy and drift with the wind, and some form in cool water. A low score doesn't mean the water is safe.</li>
             </ul>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="research" class="band">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Testing BloomWatch with historical field data</h2>
+          <p>Exploratory study · Lake Mattamuskeet, 2013–2018. The goal is to find weaknesses, not to claim an accuracy that the data cannot support.</p>
+        </div>
+        <div class="research-grid">
+          <div class="panel">
+            <h3>What we measured</h3>
+            <p><strong>73</strong> routine laboratory chlorophyll-a results retrieved from NC DEQ through the EPA Water Quality Portal. After excluding seven commented results and combining repeated same-station/day samples, 51 station-days remained. Forty-six had complete previous-day temperature, pH and seven-day rainfall.</p>
+            <p>Chlorophyll above 40 µg/L was the high-biomass proxy, not confirmation of a harmful or toxic bloom. NC uses this threshold in its assessment of Lake Mattamuskeet.</p>
+            <p>To avoid giving the model the answer, the sampled chlorophyll value was used only as the outcome, not as an input. Earlier years (37 station-days) were used for model development; later years (9 station-days) were held out.</p>
+          </div>
+          <div class="panel">
+            <h3>Held-out screening results</h3>
+            <div class="research-table-wrap">
+              <table class="research-table">
+                <caption>Correctly flagged high and lower biomass samples, 2016–2018 (n=9)</caption>
+                <thead><tr><th scope="col">Rule</th><th scope="col">High flagged<br>(of 7)</th><th scope="col">Lower not flagged<br>(of 2)</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">BloomWatch ≥55</th><td>2</td><td>2</td></tr>
+                  <tr><th scope="row">Water temperature ≥25 °C</th><td>0</td><td>2</td></tr>
+                  <tr><th scope="row">pH ≥8.5</th><td>2</td><td>2</td></tr>
+                  <tr><th scope="row">Experimental logistic model</th><td>1</td><td>2</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="notice">The experimental model did not improve held-out performance. BloomWatch missed five of seven high-biomass observations; no weights were changed. This small, single-lake test cannot establish statewide prediction accuracy.</p>
+          </div>
+        </div>
+        <div class="panel research-sources">
+          <h3>Explore the evidence</h3>
+          <ul class="sources">
+            <li><a href="https://waterqualitydata.us/" target="_blank" rel="noopener">EPA/USGS Water Quality Portal</a> — routine NC DEQ field and laboratory samples.</li>
+            <li><a href="https://waterdata.usgs.gov/monitoring-location/USGS-0208458892/" target="_blank" rel="noopener">USGS west sensor</a> and <a href="https://waterdata.usgs.gov/monitoring-location/USGS-0208458893/" target="_blank" rel="noopener">east sensor</a> — historical daily water temperature and pH.</li>
+            <li><a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo Historical Weather</a> — modeled rain totals.</li>
+            <li><a href="https://www.deq.nc.gov/environmental-management-commission/water-quality-committee-meetings/2018/2018-nc-303-d-list-final/download#page=164" target="_blank" rel="noopener">NC DEQ 2018 assessment</a> — historical chlorophyll criterion for this lake.</li>
+          </ul>
+          <p><a href="research/holdout_review.html"><strong>Explore the nine held-out observations and five missed cases</strong></a></p>
+          <p><a href="research/README.md">Methods, data provenance, and reproduction instructions</a> · <a href="research/data/proxy_station_days_strict.csv" download>Download station-day results (CSV)</a></p>
+          <p class="fine">AI-assisted pilot for student and mentor review. The model is an educational screening indicator, never a public-health advisory.</p>
         </div>
       </div>
     </section>

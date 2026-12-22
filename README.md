@@ -92,6 +92,10 @@ Index = 100 × Σ(weight × score) ÷ Σ(weights of factors with data)
 
 The [Aquatic Ecology Field Lesson](envirothon/) is a beginner-friendly 45-minute supplemental team activity covering nutrient enrichment, water chemistry, watershed impacts, live station interpretation and historical model limitations. It includes a printable comparison worksheet, ten original practice questions and a facilitator guide. It does not replace official NC Envirothon study materials.
 
+## Lessons
+
+The [lesson pages](learn/) cover biology tutoring, all five Envirothon subjects, robotics mentoring and research planning. Text is in `learn/content.py` and `learn/build.py`; run `python3 learn/build.py` to rebuild. Built with AI help. The workshop plan and beginner course are proposals and have not been taught yet.
+
 ## Exploratory historical research
 
 - [Routine lab chlorophyll-a proxy pilot](research/README.md): 73 sample records, 51 quality-screened station-days, 46 complete cases. On nine chronological holdout cases, the existing rule flagged 2/7 high-biomass samples, with 2/2 lower-biomass samples not flagged. A learned model did not improve the holdout result. These are biomass-proxy results, NOT harmful-bloom prediction accuracy.

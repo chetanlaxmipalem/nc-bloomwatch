@@ -1,0 +1,18 @@
+/* Additions to the BloomWatch styles for the learn/ pages. */
+.module{border-top:1px solid var(--line);padding:1.6rem 0}
+.module h2{font-size:1.6rem;margin:0 0 .5rem}
+.std{font-size:.85rem;color:var(--muted);margin:0 0 .6rem}
+.toc{display:flex;flex-wrap:wrap;gap:.4rem 1rem;padding:0;list-style:none}
+.q{border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem;margin:.8rem 0;background:#fff}
+.q legend{font-weight:600;padding:0 .3rem}
+.q label{display:block;padding:.35rem 0}
+.q .lvl{font-size:.8rem;color:var(--muted)}
+.q .fb{border:0;padding:0;background:none}.fb{margin:.5rem 0 0}.fb.ok{color:#225f3d}.fb.no{color:#8e481b}
+.field{display:block;margin:.6rem 0}
+.field input,.field textarea,.field select{font:inherit;padding:.4rem;border:1px solid #9badb2;border-radius:4px;max-width:100%}
+.field input[type=range]{width:min(100%,22rem);vertical-align:middle}
+.lines{border-bottom:1px solid #9badb2;height:1.9rem}
+.sim{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px}
+.answers{display:none}
+.cards{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}
+@media print{.site-header,.lesson-header,.no-print,.site-footer,.skip-link{display:none!important}.q,.module{break-inside:avoid}.answers{display:block;break-before:page}.fb{display:none}.lesson-hero{background:#fff;color:#000;padding:0}.lesson-hero *{color:#000}}

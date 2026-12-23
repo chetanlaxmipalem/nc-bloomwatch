@@ -1,4 +1,5 @@
 """Builds the learn/ pages. Edit content.py or the text below, then: python3 learn/build.py"""
+import csv
 from html import escape as e
 from pathlib import Path
 from content import BIO, ENV
@@ -138,14 +139,43 @@ body += mod("workshop","5-day summer workshop","<div class='lesson-callout'><str
 page("robotics","Robotics lessons","For mentoring and summer workshops","Learn PID and odometry with a simulator, test a real robot, and teach beginners from a ready plan.",body)
 
 # ---- research
-MISS = [("Jan 21, 2016, west",58,2.3,7.5,38.7,21),("Jan 21, 2016, east",67,2.2,7.5,38.7,21),("Feb 27, 2016, west",56,11.2,7.7,21.7,12),("Apr 13, 2016, west",150,15.2,7.3,22.6,13),("May 24, 2016, west",74,19.9,7.4,104.5,38)]
+with (HERE.parent / "research/data/plankton_comparison.csv").open(encoding="utf-8", newline="") as stream:
+    comparison = list(csv.DictReader(stream))
+sides = {"0208458892": "west", "0208458893": "east", "PAS0123A": "PAS0123A"}
+def label(row):
+    return e(row["sample_date"] + " · " + sides[row["station_id"]])
+def cells(row, *keys):
+    return [e(row[k]) if row[k] else "—" for k in keys]
+misses = [row for row in comparison if row["outcome"] == "miss"]
+composition = [row for row in comparison if row["deq_station"]]
 def src(items): return ul([f'<a href="{u}">{t}</a>: {n}' for u,t,n in items])
 def prop(rows): return table(["Section","Prompt","Your answer"],[(a,b,"&nbsp;") for a,b in rows])
-body = '<ul class="toc"><li><a href="#misses">BloomWatch misses</a></li><li><a href="#journal">Research journal</a></li><li><a href="#nano">Nanomedicine</a></li><li><a href="#pfas">PFAS and biochar</a></li></ul>'
-body += mod("misses","Why BloomWatch missed five samples","<p>On 9 held-out sample days, the score flagged 2 of 7 high-algae samples. A sample counts as high above 40 µg/L of chlorophyll, and the score raises a flag at 55. These are the five it missed.</p>" +
- table(["Sample","Chlorophyll (µg/L)","Water (°C)","pH","Rain, 7 days (mm)","Score"],[(a,*[str(x) for x in r]) for a,*r in MISS]) +
- ul(["<strong>What they share:</strong> water under 20 °C and pH under 8, so the two biggest parts of the score gave few points or none.","<strong>What was missing:</strong> nitrate and water flow, so only 70 of the 100 weight points could be used.","<strong>What it suggests:</strong> the score looks for warm-water blooms. High algae in cool water can slip past it.","<strong>What we can't say:</strong> which algae were there, or whether any toxin was. Chlorophyll measures all algae together.","<strong>Why the cutoff stays at 55:</strong> lowering it after seeing these nine answers would make the results look better without showing it works on new data."]) +
- "<h3>What would test it better</h3>" + table(["Measurement","What it answers"],[("Chlorophyll-a","How much algae in total?"),("Cyanobacteria cell count","Is it the kind that can make toxins?"),("Toxin test, such as microcystin","Is a toxin actually there?")]))
+body = '<ul class="toc"><li><a href="#misses">Five misses</a></li><li><a href="#composition">Which algae?</a></li><li><a href="#journal">Research journal</a></li><li><a href="#nano">Nanomedicine</a></li><li><a href="#pfas">PFAS and biochar</a></li></ul>'
+body += mod("misses", "Why did BloomWatch miss five high readings?",
+    "<p>At Lake Mattamuskeet, we tested nine station observations across six dates. Seven had chlorophyll-a above 40 µg/L. The model flagged two, both on October 19, 2016. The five misses below span four dates.</p>"
+    "<p>The model used the previous day’s mean water temperature and median pH, plus rain over the previous seven days. The lab measured chlorophyll on the sample date. A score of 55 triggers a flag.</p>" +
+    table(["Sample", "Chlorophyll (µg/L)", "Prior °C", "Prior pH", "Rain (mm)", "Score", "Max rain score"],
+          [[label(r), *cells(r, "holdout_chla_ug_l", "prior_day_mean_c", "prior_day_ph", "rain7_mm", "score", "score_with_max_rain")] for r in misses]) +
+    "<h3>Could more rain have changed the answer?</h3>"
+    "<p>The last column gives rain its full 15 points while keeping water temperature and pH fixed. Even then, the highest of these five scores is 38. On May 24, rain had already reached its maximum contribution.</p>"
+    "<details><summary>Why can’t this three-input model reach 55 in those conditions?</summary>"
+    "<p>Below 20 °C, temperature contributes less than 12 points. At pH 8 or lower the pH term gives zero. Rain contributes at most 15. With only these three inputs, even 27 out of 70 gives about 39 out of 100. Other sensor combinations can behave differently.</p></details>"
+    "<p>Changing the cutoff to fit these same examples would tell us little about new dates. The live scoring rule stays unchanged.</p>")
+body += mod("composition", "Which algae were there?",
+    "<p>Did a different community of algae account for the high readings in cold water? To check, we looked for microscope observations at the same station on the same date. <strong>None of the five misses matched the three NC DEQ records below.</strong> All three are from 2017. The misses were in 2016.</p>"
+    "<p>Density counts units. Biovolume measures how much space they occupy. The two percentages show the cyanobacterial share of each total. A dash means no matching measurement in these sources.</p>" +
+    table(["Sample", "Cyanobacteria by density", "By biovolume", "Same-day °C", "Chlorophyll (µg/L)"],
+          [[label(r), e(r["cyanobacteria_density_pct"])+"%", e(r["cyanobacteria_biovolume_pct"])+"%",
+            *cells(r, "sample_day_usgs_mean_c", "deq_photic_chla_ug_l")] for r in composition]) +
+    "<p>July 25 at the west station is the one match for both temperature and chlorophyll. The temperature is a daily mean. The chlorophyll value comes from the sunlit zone of the lake. These measurements provide context and stay separate from the original test.</p>"
+    "<details><summary>Why leave the east station blank if DEQ reports 210 µg/L?</summary>"
+    "<p>The chemistry sample was taken July 25. The east station’s algae count was taken July 26. Pairing them would assume nothing changed overnight. In May, the dates agree but the stations differ.</p></details>"
+    "<h3>Can two different groups both lead?</h3>"
+    "<p>On July 25, <i>Aphanizomenon</i> led by count (54%), while <i>Cylindrospermopsis</i> led by volume (81%). These names identify genera, a broader category than species. Chlorophyll alone cannot identify either genus or tell us whether toxins were present.</p>"
+    "<p class='lesson-callout'><strong>Try this with your team.</strong> Choose a missed sample. What record would you need from that station to compare it with an October hit? Decide whether you would compare counts or volume, and explain why.</p>"
+    "<p><a href='../research/data/plankton_comparison.csv' download>Download the comparison (CSV)</a> · "
+    "<a href='https://files.nc.gov/ncdeq/Water%20Quality/Environmental%20Sciences/Reports/TarPam_17.pdf#page=10'>NC DEQ tables 2–4</a> · "
+    "<a href='https://github.com/chetanlaxmipalem/nc-bloomwatch/blob/main/research/README.md#phytoplankton-comparison'>Methods and sources</a></p>")
 body += mod("journal","Research journal: score one sample by hand","<p>Use the April 13 sample: water 15.2 °C, pH 7.3, rain 22.6 mm. Do each step on paper, then open the check.</p>" + ul([
  "Temperature part: from 15 to 20 °C it rises from 0 to 0.4. Find the value at 15.2, then multiply by 30.",
  "Algae part: pH counts from 8.0 up to 9.0. What does 7.3 give? Multiply by 25.",
@@ -170,7 +200,7 @@ body += mod("pfas","PFAS: could plant char help?","<p>These are three different 
  "<p><strong>Where machine learning fits:</strong> predicting removal from published biochar properties. It needs a table of real published results first, and it can't replace a lab test.</p><h3>Plan your proposal</h3>" + prop([
  ("Question","Which property best predicts removal of one named PFAS?"),("Data","Which papers report both properties and removal?"),("Model","What simple baseline must it beat?"),("Test","Which papers will you hold out?"),("Mentor","Who will review it and supervise any lab work?")]) +
  "<p><strong>Safety:</strong> do not make biochar or handle PFAS at home. This is a reading and data project unless a supervised lab takes it on.</p>")
-page("research","Research guides","For independent projects","See what BloomWatch missed and why, then plan a review with real sources.",body)
+page("research","Research guides","For independent projects","Explore a model’s blind spot and compare lake samples with records of the algae present.",body)
 
 # ---- index
 cards = [("biology","Biology toolkit","Nine lessons and 27 questions tied to NC standards."),("envirothon","Envirothon study guides","All five subjects, a mock competition and team roles."),("robotics","Robotics lessons","PID simulator, test log, beginner course and workshop plan."),("research","Research guides","BloomWatch journal, nanomedicine and PFAS sources.")]

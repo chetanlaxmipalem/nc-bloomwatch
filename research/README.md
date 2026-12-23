@@ -66,3 +66,45 @@ This writes strict and comment-inclusive result CSV/JSON. Inputs are frozen in d
 ## Follow-up: missed cases
 
 [Held-out observation review](holdout_review.html) displays the nine complete-case rows and explains the five misses without changing the scoring model. All five high-biomass misses had previous-day temperature 2.2–19.9 °C and pH 7.3–7.7; this descriptive pattern cannot establish causation. Reproduce the report with `python review_holdout.py` after `python validate_lab.py`.
+
+## Phytoplankton comparison
+
+**Question.** Did the five missed high chlorophyll readings come from different algal communities than the two hits? The available records cannot resolve this. We found zero same-station, same-date composition matches for the nine observations across six test dates. An unmatched record means unknown composition. It cannot stand in for an absence of cyanobacteria.
+
+### Reproduce the comparison
+
+From the repository root, run the following commands with Python 3.12. The comparison itself uses the standard library and archived inputs. Install the dependencies in research/requirements.txt for the full historical test suite.
+
+```sh
+python research/compare_plankton.py
+python learn/build.py
+python -m unittest discover -s research/tests
+node --test tests/*.test.mjs
+```
+
+[Comparison CSV](data/plankton_comparison.csv) · [Code](compare_plankton.py) · [Student lesson](https://chetanlaxmipalem.github.io/nc-bloomwatch/learn/research.html#composition)
+
+### Sample selection and units
+
+- The AI-assisted transcription uses the [NC DEQ Tar-Pamlico basin lakes report, January 2, 2018, pp. 10–11](https://files.nc.gov/ncdeq/Water%20Quality/Environmental%20Sciences/Reports/TarPam_17.pdf#page=10). [Table 2 extract](data/deq2017_chemistry.csv) contains the individual station rows for photic-zone chlorophyll-a, in µg/L. August blanks stay empty. [Tables 3 and 4 extract](data/deq2017_dominance.csv) records the cyanobacterial share of total density and biovolume and the highest listed genus by each metric. Names follow the report. For July 25, Table 3 also lists Cylindrospermopsis at 34% of density. These are summaries of dominance, not a species inventory.
+- Match by local calendar date and station. Per the archived station crosswalk above, 208458892 maps to 0208458892 (west) and 208458893 to 0208458893 (east). Keep PAS0123A separate. Import IDs as text to preserve leading zeros. USGS daily means use approved records only. Blank cells denote unavailable or unmatched data.
+- Compare the three composition records against all nine complete strict holdout observations and the DEQ chemistry records. Keep their chlorophyll fields separate. The DEQ table describes the photic zone, whereas the holdout uses surface samples. A matched station and day do not imply the same bottle, depth or time.
+- Only the July 25, 2017 west observation has both matching DEQ chlorophyll (140 µg/L) and USGS same-day mean temperature (29.2 °C). Cyanobacteria accounted for 98% of density and 97% of biovolume. East chemistry on July 25 cannot be paired with July 26 composition. May 18 chemistry at the causeway stations cannot be assigned to PAS0123A.
+- No model fitting or threshold selection used the DEQ data. Same-day measurements are descriptive only. The comparison retains each original prediction and recalculates a second score with rainfall set to the saturation point of 40 mm. This changes the score input only. It cannot simulate the ecological effects of rain.
+
+### What the five misses tell us
+
+All five had prior-day temperature below 20 °C and pH below 8. With these three inputs the temperature term is below 12 points, the pH term is zero and rain adds at most 15. After scaling by 100/70 and rounding, the score cannot exceed 39 under those conditions. With each observation’s actual temperature and pH, the five maximum-rain scores were 21, 21, 21, 22 and 38. None reaches 55. This explains a scoring limitation. It cannot explain which organisms grew or whether toxins were present.
+
+### Data needed next
+
+NC DEQ [describes a genus-level database and lists contacts](https://www.deq.nc.gov/blog/2024/04/02/dwr-algal-ecologist-helped-collect-data-phytoplankton-now-she-wants-people-use-it). The [USGS 2015 release](https://doi.org/10.5066/F7KK991B) covers a different summer. For a fair comparison seek the same variables for misses, hits and lower readings.
+
+| Dates | Stations | Original outcome |
+| --- | --- | --- |
+| 2016-01-21 | west and east | two misses |
+| 2016-02-27, 2016-04-13, 2016-05-24 | west | three misses |
+| 2016-10-19 | west and east | two hits |
+| 2017-11-29 | west and east | two lower readings |
+
+Request collection times, station IDs, sampling depths, names at the finest reported taxonomic level, densities, biovolumes, units, detection limits, methods and quality flags. Compare the cyanobacterial share by biovolume first, then by density. Both hits share one date, so any difference may reflect sampling date alone. Additional independent dates covering seasons and sites would be needed before assessing a revised model.
